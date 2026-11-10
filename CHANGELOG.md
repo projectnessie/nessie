@@ -32,6 +32,11 @@ as necessary. Empty sections will not end in the release notes.
   such patterns before upgrading: references that relied on the partial match now use the default
   cutoff policy.
 
+- GC: The sweep phase no longer deletes live files when multiple contents share a base location or
+  when one base location contains another one (#12363). This occurs when a new table uses the
+  location of a dropped table (`registerTable` or a re-created table), or with nested table
+  locations. GC now skips these base locations and logs a warning.
+
 - The Spark SQL extensions for Spark 4.0 and 4.1 now support SQL functions. Before this fix,
   `CREATE FUNCTION ... RETURN` and calls to stored SQL functions failed with `AbstractMethodError`.
   On Spark 4.1, query parameters of `SparkSession.sql` now reach Spark's parser.
