@@ -15,4 +15,12 @@
  */
 package org.projectnessie.spark.extensions;
 
-public class ITParser extends AbstractParserTest {}
+import org.apache.spark.sql.catalyst.parser.ParserInterface;
+import org.apache.spark.sql.catalyst.parser.extensions.NessieSparkSqlExtensionsParser;
+
+public class ITParser extends AbstractParserTest {
+  @Override
+  protected ParserInterface newParser(ParserInterface delegate) {
+    return new NessieSparkSqlExtensionsParser(delegate);
+  }
+}

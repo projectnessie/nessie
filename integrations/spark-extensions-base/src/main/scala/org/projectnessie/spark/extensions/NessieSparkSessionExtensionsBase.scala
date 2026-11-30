@@ -16,20 +16,33 @@
 package org.projectnessie.spark.extensions
 
 import org.apache.spark.sql.SparkSessionExtensions
-import org.apache.spark.sql.catalyst.parser.extensions.NessieSparkSqlExtensionsParser
-import org.apache.spark.sql.execution.datasources.v2.NessieExtendedDataSourceV2Strategy
+import org.apache.spark.sql.catalyst.parser.ParserInterface
+import org.apache.spark.sql.execution.datasources.v2.{
+  NessieExtendedDataSourceV2Strategy,
+  SparkCatalogs
+}
 
-class NessieSparkSessionExtensions extends (SparkSessionExtensions => Unit) {
+/** Installs the Nessie parser and planner strategy.
+  *
+  * Each Spark variant provides the concrete `NessieSparkSessionExtensions` with
+  * the parser and catalog lookup compiled against its own Spark version.
+  */
+abstract class NessieSparkSessionExtensionsBase
+    extends (SparkSessionExtensions => Unit) {
+
+  protected def newParser(delegate: ParserInterface): ParserInterface
+
+  protected def catalogs: SparkCatalogs
 
   override def apply(extensions: SparkSessionExtensions): Unit = {
     // parser extensions
     extensions.injectParser { case (_, parser) =>
-      new NessieSparkSqlExtensionsParser(parser)
+      newParser(parser)
     }
 
     // planner extensions
     extensions.injectPlannerStrategy { spark =>
-      NessieExtendedDataSourceV2Strategy(spark)
+      NessieExtendedDataSourceV2Strategy(spark, catalogs)
     }
   }
 }

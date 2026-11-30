@@ -28,6 +28,10 @@ as necessary. Empty sections will not end in the release notes.
   such patterns before upgrading: references that relied on the partial match now use the default
   cutoff policy.
 
+- The Spark SQL extensions for Spark 4.0 and 4.1 now support SQL functions. Before this fix,
+  `CREATE FUNCTION ... RETURN` and calls to stored SQL functions failed with `AbstractMethodError`.
+  On Spark 4.1, query parameters of `SparkSession.sql` now reach Spark's parser.
+
 ### Commits
 
 ## [0.110.0] Release (2026-11-06)

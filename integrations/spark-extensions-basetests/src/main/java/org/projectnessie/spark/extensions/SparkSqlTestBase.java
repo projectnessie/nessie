@@ -20,10 +20,12 @@ import static java.util.Collections.emptyMap;
 import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.google.common.base.Throwables;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.errorprone.annotations.FormatMethod;
 import com.google.errorprone.annotations.FormatString;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -184,11 +186,31 @@ public abstract class SparkSqlTestBase {
     return NessieClientConfigSources.defaultConfigSources();
   }
 
+  /**
+   * Returns the Spark catalog with the given name.
+   *
+   * <p>{@code CatalogManager} is a class up to Spark 4.1 and an interface from Spark 4.2. These
+   * tests are compiled once, against Spark 3.5, so they call it via reflection.
+   */
+  @SuppressWarnings("resource")
+  protected static CatalogPlugin sparkCatalog(String name) {
+    Object catalogManager = SparkSession.active().sessionState().catalogManager();
+    try {
+      return (CatalogPlugin)
+          Class.forName("org.apache.spark.sql.connector.catalog.CatalogManager")
+              .getMethod("catalog", String.class)
+              .invoke(catalogManager, name);
+    } catch (InvocationTargetException e) {
+      Throwables.throwIfUnchecked(e.getCause());
+      throw new IllegalStateException(e.getCause());
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   @AfterEach
   protected void removeBranches() throws NessieConflictException, NessieNotFoundException {
-    @SuppressWarnings("resource")
-    CatalogPlugin sparkCatalog =
-        SparkSession.active().sessionState().catalogManager().catalog("nessie");
+    CatalogPlugin sparkCatalog = sparkCatalog("nessie");
     try (CatalogBridge bridge = CatalogUtils.buildBridge(sparkCatalog, "nessie")) {
       bridge.setCurrentRefForSpark(Branch.of(defaultBranch(), null), false);
     }

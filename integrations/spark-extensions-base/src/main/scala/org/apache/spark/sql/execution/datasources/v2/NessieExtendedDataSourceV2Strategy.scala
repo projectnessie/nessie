@@ -15,12 +15,27 @@
  */
 package org.apache.spark.sql.execution.datasources.v2
 
+import org.apache.iceberg.spark.source.HasIcebergCatalog
 import org.apache.spark.sql.catalyst.plans.logical._
+import org.apache.spark.sql.connector.catalog.CatalogPlugin
 import org.apache.spark.sql.execution.SparkPlan
 import org.apache.spark.sql.{SparkSession, Strategy}
 
-case class NessieExtendedDataSourceV2Strategy(spark: SparkSession)
-    extends Strategy {
+case class NessieExtendedDataSourceV2Strategy(
+    spark: SparkSession,
+    catalogs: SparkCatalogs
+) extends Strategy {
+
+  /** The current catalog if it exposes an Iceberg catalog, otherwise the
+    * catalog that the command names.
+    */
+  private def catalogFor(catalog: Option[String]): CatalogPlugin = {
+    val current = catalogs.currentCatalog(spark)
+    current match {
+      case _: HasIcebergCatalog => current
+      case _ => catalogs.catalog(spark, catalog.getOrElse(current.name))
+    }
+  }
 
   override def apply(plan: LogicalPlan): Seq[SparkPlan] = plan match {
 
@@ -36,7 +51,7 @@ case class NessieExtendedDataSourceV2Strategy(spark: SparkSession)
         c.output,
         ref,
         refTimestampOrHash,
-        spark.sessionState.catalogManager.currentCatalog,
+        catalogFor(catalog),
         isBranch,
         catalog,
         reference,
@@ -47,7 +62,7 @@ case class NessieExtendedDataSourceV2Strategy(spark: SparkSession)
       DropReferenceExec(
         c.output,
         branch,
-        spark.sessionState.catalogManager.currentCatalog,
+        catalogFor(catalog),
         isBranch,
         catalog,
         failOnDrop
@@ -57,7 +72,7 @@ case class NessieExtendedDataSourceV2Strategy(spark: SparkSession)
       UseReferenceExec(
         c.output,
         branch,
-        spark.sessionState.catalogManager.currentCatalog,
+        catalogFor(catalog),
         ts,
         catalog
       ) :: Nil
@@ -65,7 +80,7 @@ case class NessieExtendedDataSourceV2Strategy(spark: SparkSession)
     case c @ ListReferenceCommand(filter, startsWith, contains, catalog) =>
       ListReferenceExec(
         c.output,
-        spark.sessionState.catalogManager.currentCatalog,
+        catalogFor(catalog),
         filter,
         startsWith,
         contains,
@@ -77,7 +92,7 @@ case class NessieExtendedDataSourceV2Strategy(spark: SparkSession)
         c.output,
         refName,
         timestampOrHash,
-        spark.sessionState.catalogManager.currentCatalog,
+        catalogFor(catalog),
         catalog
       ) :: Nil
 
@@ -98,7 +113,7 @@ case class NessieExtendedDataSourceV2Strategy(spark: SparkSession)
         dryRun,
         defaultMergeBehavior,
         keyMergeBehaviors,
-        spark.sessionState.catalogManager.currentCatalog,
+        catalogFor(catalog),
         catalog
       ) :: Nil
 
@@ -108,7 +123,7 @@ case class NessieExtendedDataSourceV2Strategy(spark: SparkSession)
         refName,
         timestampOrHash,
         limit,
-        spark.sessionState.catalogManager.currentCatalog,
+        catalogFor(catalog),
         catalog
       ) :: Nil
 
@@ -123,7 +138,7 @@ case class NessieExtendedDataSourceV2Strategy(spark: SparkSession)
         c.output,
         reference,
         isBranch,
-        spark.sessionState.catalogManager.currentCatalog,
+        catalogFor(catalog),
         toRefName,
         toHash,
         catalog
