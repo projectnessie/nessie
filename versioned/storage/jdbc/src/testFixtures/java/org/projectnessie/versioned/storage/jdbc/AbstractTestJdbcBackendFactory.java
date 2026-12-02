@@ -237,7 +237,15 @@ public abstract class AbstractTestJdbcBackendFactory {
               .withMessageContaining("DDL template:\nCREATE TABLE " + TABLE_REFS);
         }
       } finally {
-        ((AutoCloseable) dataSource).close();
+        try {
+          // Don't leave the incompatible tables behind, other tests may use the same database.
+          try (Connection conn = dataSource.getConnection();
+              Statement st = conn.createStatement()) {
+            dropTables(conn, st);
+          }
+        } finally {
+          ((AutoCloseable) dataSource).close();
+        }
       }
     } finally {
       testFactory.stop();
