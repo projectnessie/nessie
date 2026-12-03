@@ -45,7 +45,7 @@ data:
 
     {{- $_ = set $map "quarkus.log.level" (coalesce .Values.logLevel .Values.log.level) -}}
     {{- if .Values.log.console.enabled -}}
-    {{- $_ = set $map "quarkus.log.console.enable" "true" -}}
+    {{- $_ = set $map "quarkus.log.console.enabled" "true" -}}
     {{- $_ = set $map "quarkus.log.console.level" .Values.log.console.threshold -}}
     {{- if .Values.log.console.json -}}
     {{- $_ = set $map "quarkus.log.console.json.enabled" "true" -}}
@@ -53,10 +53,10 @@ data:
     {{- $_ = set $map "quarkus.log.console.format" .Values.log.console.format -}}
     {{- end -}}
     {{- else -}}
-    {{- $_ = set $map "quarkus.log.console.enable" "false" -}}
+    {{- $_ = set $map "quarkus.log.console.enabled" "false" -}}
     {{- end -}}
     {{- if .Values.log.file.enabled -}}
-    {{- $_ = set $map "quarkus.log.file.enable" "true" -}}
+    {{- $_ = set $map "quarkus.log.file.enabled" "true" -}}
     {{- $_ = set $map "quarkus.log.file.level" .Values.log.file.threshold -}}
     {{- $_ = set $map "quarkus.log.file.path" (printf "%s/%s" .Values.log.file.logsDir .Values.log.file.fileName) -}}
     {{- $_ = set $map "quarkus.log.file.rotation.max-file-size" (include "nessie.quantity" .Values.log.file.rotation.maxFileSize) -}}
@@ -70,7 +70,7 @@ data:
     {{- $_ = set $map "quarkus.log.file.format" .Values.log.file.format -}}
     {{- end -}}
     {{- else -}}
-    {{- $_ = set $map "quarkus.log.file.enable" "false" -}}
+    {{- $_ = set $map "quarkus.log.file.enabled" "false" -}}
     {{- end -}}
     {{- if .Values.log.sentry.enabled -}}
     {{- $_ = set $map "quarkus.log.sentry" "true" -}}
