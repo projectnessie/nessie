@@ -172,6 +172,11 @@ public final class ContentTypes {
   /** Internally used wrapper for the {@code UNKNOWN} content type. */
   private static final class DefaultContentTypeImpl implements Content.Type {
     @Override
+    public boolean equals(Object o) {
+      return o instanceof DefaultContentTypeImpl;
+    }
+
+    @Override
     public int hashCode() {
       return 0;
     }

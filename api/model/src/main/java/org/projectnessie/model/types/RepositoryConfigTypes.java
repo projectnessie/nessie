@@ -174,6 +174,11 @@ public final class RepositoryConfigTypes {
   /** Internally used wrapper for the {@code UNKNOWN} repository config type. */
   private static final class DefaultRepositoryConfigTypeImpl implements RepositoryConfig.Type {
     @Override
+    public boolean equals(Object o) {
+      return o instanceof DefaultRepositoryConfigTypeImpl;
+    }
+
+    @Override
     public int hashCode() {
       return 0;
     }
