@@ -72,12 +72,20 @@ public class TestCleanup {
   @NessiePersist protected Persist persist;
 
   @Test
-  void mustRestartWithBiggerFilterThrown() {
+  void mustRestartWithBiggerFilterThrown() throws Exception {
     soft.assertThat(repositoryLogic(persist).repositoryExists()).isTrue();
+
+    // The few objects of an empty repository do not reliably exceed the allowed FPP of a bloom
+    // filter sized for a single object, because object IDs and therefore the set bits vary.
+    // Referencing many more objects than expected saturates the filter, and the allowed FPP of 0
+    // makes any additional object exceed it.
+    var commit = commit(commitLogic(persist), EMPTY_OBJ_ID, 50, "mustRestart-", "main");
+    referenceLogic(persist).createReference("refs/heads/mustRestart", commit.id(), null);
 
     var maxObjReferenced = persist.config().currentTimeMicros();
 
-    var cleanupParams = CleanupParams.builder().expectedObjCount(1).build();
+    var cleanupParams =
+        CleanupParams.builder().expectedObjCount(1).allowedFalsePositiveProbability(0d).build();
     var cleanup = createCleanup(cleanupParams);
     var referencedObjectsContext = cleanup.buildReferencedObjectsContext(persist, maxObjReferenced);
     var referencedObjectsResolver =
