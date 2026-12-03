@@ -12,6 +12,10 @@ as necessary. Empty sections will not end in the release notes.
 
 ### Breaking changes
 
+- Java 21 is now required for all Nessie artifacts except the client-facing ones (`nessie-client`,
+  `nessie-model` and `nessie-client-testextension`), which still support Java 17. This includes the
+  Nessie CLI and GC tool jars.
+
 ### New Features
 
 ### Changes

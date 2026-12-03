@@ -14,6 +14,6 @@
  * limitations under the License.
  */
 
-plugins { id("nessie-conventions-java17") }
+plugins { id("nessie-conventions-java21") }
 
 publishingHelper { mavenName = "Nessie - Services Config" }

@@ -565,7 +565,7 @@ docker run -p 8080:8080 -e QUARKUS_HTTP_PORT=8080 ghcr.io/projectnessie/nessie
 
 ### Nessie Docker image types
 
-Nessie publishes a Java based multiplatform (for amd64, arm64, ppc64le, s390x) image running on OpenJDK 17.
+Nessie publishes a Java based multiplatform (for amd64, arm64, ppc64le, s390x) image running on OpenJDK 21.
 
 ### Advanced Docker image tuning (Java images only)
 

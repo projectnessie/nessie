@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-plugins { id("nessie-conventions-java17") }
+plugins { id("nessie-conventions-java21") }
 
 extra["maven.name"] =
   "Code to generate markdown documentation files for 'properties' and smallrye-config"
