@@ -16,6 +16,8 @@ as necessary. Empty sections will not end in the release notes.
 
 ### Changes
 
+- Spark SQL extensions now bundle Nessie client 0.108.8, the version that Iceberg 1.12.0 uses.
+
 ### Deprecations
 
 ### Fixes
