@@ -205,7 +205,7 @@ public abstract class AbstractAssumeRoleIceberg {
         // Exception message depends on the S3 emulator and AWSSDK version
         .hasMessageMatching(
             ".*(S3Exception|AccessDeniedException): "
-                + "(Access Denied|User is not authorized to perform: s3:PutObject).*")
+                + "(Access Denied|User(: \\S+)? is not authorized to perform: s3:PutObject).*")
         // make sure the error comes from the Catalog Server
         .hasStackTraceContaining("org.apache.iceberg.rest.HTTPClient");
   }
@@ -222,7 +222,8 @@ public abstract class AbstractAssumeRoleIceberg {
 
     // Attempts to create snapshot files are blocked by the session IAM policy
     assertThatThrownBy(() -> table.newAppend().appendFile(FILE_A).commit())
-        .hasMessageMatching(".*(Access Denied|User is not authorized to perform: s3:PutObject).*")
+        .hasMessageMatching(
+            ".*(Access Denied|User(: \\S+)? is not authorized to perform: s3:PutObject).*")
         // make sure the error happens on the client side
         .hasStackTraceContaining("software.amazon.awssdk.services.s3.DefaultS3Client")
         .hasStackTraceContaining("org.apache.iceberg.SnapshotProducer");
