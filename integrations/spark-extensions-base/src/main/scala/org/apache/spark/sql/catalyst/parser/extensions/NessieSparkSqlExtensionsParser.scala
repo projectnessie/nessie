@@ -110,7 +110,12 @@ class NessieSparkSqlExtensionsParser(delegate: ParserInterface)
 
   /** Parse a string to a LogicalPlan.
     */
-  override def parsePlan(sqlText: String): LogicalPlan = {
+  override def parsePlan(sqlText: String): LogicalPlan =
+    parsePlanWithDelegate(sqlText)(delegate.parsePlan)
+
+  protected def parsePlanWithDelegate(sqlText: String)(
+      fallback: String => LogicalPlan
+  ): LogicalPlan = {
     val sqlTextAfterSubstitution = substitutor.substitute(sqlText)
     val lexer = new NessieCliLexer(sqlTextAfterSubstitution)
     val parser = new NessieCliParser(lexer)
@@ -203,39 +208,12 @@ class NessieSparkSqlExtensionsParser(delegate: ParserInterface)
         // case CommandType.DROP_CONTENT => ???
         // case CommandType.ALTER_NAMESPACE => ???
         // case CommandType.LIST_CONTENTS   => ???
-        case _ => delegate.parsePlan(sqlText)
+        case _ => // Hand ordinary SQL to the next parser.
       }
-
     } catch {
-      case _: ParseException =>
-      // TODO check whether it's a Nessie statement
-      //        delegate.parsePlan(sqlText)
-      //        val token = e.getToken
-      //        val start =
-      //          if (token != null)
-      //            Origin(
-      //              Option(token.getBeginLine),
-      //              Option(token.getBeginColumn),
-      //              Option(token.getBeginOffset)
-      //            )
-      //          else Origin()
-      //        val stop =
-      //          if (token != null)
-      //            Origin(
-      //              Option(token.getEndLine),
-      //              Option(token.getEndColumn),
-      //              Option(token.getEndOffset)
-      //            )
-      //          else Origin()
-      //        throw new NessieParseException(
-      //          Option(sqlTextAfterSubstitution),
-      //          e.getMessage,
-      //          start,
-      //          stop
-      //        )
+      case _: ParseException => // Not a Nessie statement.
     }
-
-    delegate.parsePlan(sqlText)
+    fallback(sqlText)
   }
 }
 
