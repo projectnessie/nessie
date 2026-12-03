@@ -293,7 +293,7 @@ Secrets Store specifics:
 |---------------------------------|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
 | Google Cloud Secrets Manager    | `urn:nessie-secret:google:` | [Quarkus Reference Docs](https://docs.quarkiverse.io/quarkus-google-cloud-services/main/index.html#_configuration_reference)                     |
 | Amazon Services Secrets Manager | `urn:nessie-secret:amazon:` | [Quarkus Reference Docs](https://docs.quarkiverse.io/quarkus-amazon-services/dev/amazon-secretsmanager.html#_configuration_reference)            | 
-| Azure Key Vault                 | `urn:nessie-secret:azure:`  | [Quarkus Reference Docs](https://docs.quarkiverse.io/quarkus-azure-services/dev/quarkus-azure-key-vault.html#_extension_configuration_reference) |
+| Azure Key Vault                 | `urn:nessie-secret:azure:`  | `nessie.secrets.azure.*` [settings](#secrets-manager-settings), credentials via [`DefaultAzureCredential`](https://learn.microsoft.com/en-us/java/api/com.azure.identity.defaultazurecredential) |
 
 In Google Cloud and Amazon Services Secrets Managers and Azure Key Vault all secrets are stored as a
 single string.

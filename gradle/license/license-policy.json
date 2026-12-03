@@ -129,12 +129,6 @@
     {
       "group": "com.microsoft.azure",
       "artifact": "msal4j",
-      "version": "1.21.0",
-      "reason": "Effective POM declares MIT License without a URL; legacy Nessie policy allows MIT"
-    },
-    {
-      "group": "com.microsoft.azure",
-      "artifact": "msal4j",
       "version": "1.26.0",
       "reason": "Admin effective POM declares MIT License without a URL; legacy Nessie policy allows MIT"
     },

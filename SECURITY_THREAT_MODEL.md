@@ -286,6 +286,12 @@ Operators must not enable GCS down-scoped credentials for warehouses whose table
 Server-side secrets can be supplied through Quarkus configuration mechanisms and supported external
 secrets managers. `(documented)`
 
+For Azure Key Vault, Nessie builds the Key Vault client itself and authenticates using Azure's
+`DefaultAzureCredential`, that is, with the credentials of the environment Nessie runs in. The
+`nessie.secrets.azure.disable-challenge-resource-verification` option weakens the check that the
+Key Vault authentication challenge belongs to the configured vault and is only meant for testing
+against emulators. `(documented)`
+
 Secret validation for catalog references is optional. If disabled, a misconfigured or missing secret
 may be detected only when the related runtime path is exercised. `(documented)`
 

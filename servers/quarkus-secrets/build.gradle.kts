@@ -56,10 +56,8 @@ dependencies {
 
   implementation(libs.quarkus.vault)
 
-  implementation(enforcedPlatform(libs.quarkus.azure.services.bom))
-  implementation("io.quarkiverse.azureservices:quarkus-azure-keyvault")
-
   implementation(platform(libs.azuresdk.bom))
+  implementation("com.azure:azure-security-keyvault-secrets")
   implementation("com.azure:azure-identity")
 
   implementation(libs.guava)

@@ -22,7 +22,7 @@ dependencies {
   implementation(project(":nessie-catalog-secrets-api"))
   implementation(libs.guava)
 
-  implementation(enforcedPlatform(libs.quarkus.azure.services.bom))
+  implementation(platform(libs.azuresdk.bom))
   implementation("com.azure:azure-security-keyvault-secrets")
   implementation("com.azure:azure-identity")
 

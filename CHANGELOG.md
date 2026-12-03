@@ -15,6 +15,15 @@ as necessary. Empty sections will not end in the release notes.
 - Java 21 is now required for all Nessie artifacts except the client-facing ones (`nessie-client`,
   `nessie-model` and `nessie-client-testextension`), which still support Java 17. This includes the
   Nessie CLI and GC tool jars.
+- Azure Key Vault secrets manager (experimental): Nessie no longer uses the Quarkus Azure Key Vault
+  extension, which does not support Quarkus 4, and builds the Key Vault client itself. Credentials
+  are still obtained via Azure's `DefaultAzureCredential`. The configuration properties were renamed:
+  `quarkus.azure.keyvault.secret.endpoint` is now `nessie.secrets.azure.endpoint`, and
+  `quarkus.azure.keyvault.secret.local-configuration.disable-challenge-resource-verification` is now
+  `nessie.secrets.azure.disable-challenge-resource-verification`. The old names are still honored with
+  a warning until Nessie 0.112; configuring both an old and a new name fails. `kv//...` references in
+  configuration values, the `quarkus.azure.keyvault.secret.local-configuration.basic-authentication.*`
+  properties and the Azure Key Vault Dev Services of the former extension are no longer available.
 
 ### New Features
 
@@ -23,6 +32,9 @@ as necessary. Empty sections will not end in the release notes.
 - Spark SQL extensions now bundle Nessie client 0.108.8, the version that Iceberg 1.12.0 uses.
 
 ### Deprecations
+
+- The `quarkus.azure.keyvault.secret.*` configuration properties, use `nessie.secrets.azure.*` instead.
+  Support for the old names will be removed in Nessie 0.112.
 
 ### Fixes
 
