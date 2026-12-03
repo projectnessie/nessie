@@ -1007,6 +1007,9 @@ jobs:
       - name: Generate Static Site
         run: make build
         working-directory: ./site
+        env:
+          # Avoids the rate limit of unauthenticated GitHub API requests
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Check code block indentation
         run: python3 check_code_indent.py
         working-directory: ./site
