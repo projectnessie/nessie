@@ -28,9 +28,9 @@ as necessary. Empty sections will not end in the release notes.
 
 ### Fixes
 
-- A merge keeps the target namespace when each branch independently created it. Later source-side
-  edits or deletes to the independently created namespace can conflict because the namespaces have
-  different content IDs.
+- A merge in `NORMAL` mode keeps the target namespace when each branch independently created it.
+  Later source-side edits or deletes to the independently created namespace can conflict because
+  the namespaces have different content IDs.
 
 - GC: `--cutoff` reference name patterns containing a top-level alternation now match whole
   reference names. Previously `dev|qa` also matched references starting with `dev` or ending with
