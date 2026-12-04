@@ -8,42 +8,29 @@ Spark SQL extensions provide an easy way to execute common Nessie commands via S
 
 Choose your Spark, Iceberg and Scala version below:
 
-{%- for sparkver in spark_versions() %}
+{% for spark in spark_choices() %}
+=== "Spark {{spark.spark}}"
+    {% for iceberg in spark.icebergs %}
+    === "Iceberg {{iceberg.iceberg}}"
+        {% for row in iceberg.packages %}
+        === "Scala {{row.scala}}"
 
-=== "Spark {{sparkver}}"
-
-    {%- for icebergver in iceberg_versions() %}
-
-    === "Iceberg {{icebergver}}"
-
-        {%- for scalaver in spark_scala_versions(sparkver) %}
-
-        === "Scala {{scalaver}}"
-
-            In order to be able to use Nessie's custom Spark SQL extensions with Spark {{sparkver}}.x, one needs to configure
-            `{{ iceberg_spark_runtime(sparkver,icebergver,scalaver).spark_jar_package }}` along with `{{ nessie_spark_extensions_by_iceberg(sparkver,icebergver,scalaver).spark_jar_package }}`
-    
-            Here's an example of how this is done when starting the `spark-sql` shell:
-    
-            ``` sh
-            bin/spark-sql 
-              --packages "{{ iceberg_spark_runtime(sparkver,icebergver,scalaver).spark_jar_package }},{{ nessie_spark_extensions_by_iceberg(sparkver,icebergver,scalaver).spark_jar_package }}"
-              --conf spark.sql.extensions="org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions,org.projectnessie.spark.extensions.NessieSparkSessionExtensions"
-              --conf <other settings>
+            ```sh
+            bin/spark-sql \
+              --packages "{{ iceberg_spark_runtime(row).spark_jar_package }},{{ nessie_spark_extensions(row).spark_jar_package }}" \
+              --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions,org.projectnessie.spark.extensions.NessieSparkSessionExtensions
             ```
-
-        {%- endfor %}
-
-    {%- endfor %}
-
-{%- endfor %}
-
-Additional configuration details can be found in the [Spark via Iceberg](../iceberg/spark.md) docs.
+        {% endfor %}
+    {% endfor %}
+{% endfor %}
 
 !!! warn
-    Use the version of the Nessie Spark SQL extensions that matches the Nessie version included
-    in the Iceberg version you want to use! See [Nessie Spark SQL Extensions page](/guides/sql/)
-    for details.
+    The Iceberg Spark runtime and the Nessie Spark SQL extensions both contain the Nessie client.
+    Use the Nessie Spark SQL extensions that bundle the same Nessie client version as the Iceberg
+    version you want to use. The examples above follow this rule and leave out Iceberg versions
+    without such a Nessie release.
+
+See [Spark via Iceberg](../iceberg/spark.md) for the catalog configuration.
 
 ## Grammar *since* Nessie 0.95.0
 

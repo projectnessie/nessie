@@ -9,33 +9,29 @@ title: "Nessie + Iceberg + Spark"
 
 To access Nessie on Iceberg from a spark cluster make sure the `spark.jars` spark option is set to include a jar of the iceberg spark runtime, or the `spark.jars.packages` spark option is set to include a Maven coordinate of the iceberg spark runtime.
 
-| | `iceberg-spark-runtime` *(required)* | `nessie-spark-extensions` *(optional)* |
-|---|:---:|:---:|
-{%- for (sparkver, scalaver) in [
-  ('3.5', '2.12'),
-  ('3.5', '2.13'),
-  ('3.4', '2.12'),
-  ('3.4', '2.13'),
-  ('3.3', '2.12'),
-  ('3.3', '2.13'),
-] %}
-{%- set runtime = iceberg_spark_runtime(spark=sparkver, scala=scalaver) %}
-{%- set extensions = nessie_spark_extensions(spark=sparkver, scala=scalaver) %}
-| Spark **{{sparkver}}**, Scala **{{scalaver}}**: | `{{runtime.spark_jar_package}}`<br />*([All]({{runtime.all_versions_url}}), [Latest]({{runtime.jar_url}}))* | `{{extensions.spark_jar_package}}`<br />*([All]({{extensions.all_versions_url}}), [Latest]({{extensions.jar_url}}))* |
+| | Iceberg | `iceberg-spark-runtime` *(required)* | `nessie-spark-extensions` *(optional)* |
+|---|:---:|:---:|:---:|
+{%- for row in newest_spark_packages() %}
+{%- set runtime = iceberg_spark_runtime(row) %}
+{%- set ext = nessie_spark_extensions(row) %}
+| Spark **{{row.spark}}**, Scala **{{row.scala}}** | {{row.iceberg}} | [`{{runtime.spark_jar_package}}`]({{runtime.jar_url}}) | [`{{ext.spark_jar_package}}`]({{ext.jar_url}}) |
 {%- endfor %}
+
+Each row shows the newest Iceberg release that has a Nessie release with the same Nessie client. See [Nessie Spark SQL Extensions](../guides/sql.md) for the other Iceberg releases.
 
 The `iceberg-spark-runtime` fat jars are distributed by the Apache Iceberg project and contains all Apache Iceberg libraries required for operation, including the built-in Nessie Catalog.
 
 The `nessie-spark-extensions` jars are distributed by the Nessie project and contain [SQL extensions](../guides/sql.md) that allow you to manage your tables with nessie's git-like syntax.
 
 
+{% set example = example_packages() %}
 In pyspark, usage would look like...
 
 === "Python"
     ```python
     SparkSession.builder
         .config('spark.jars.packages',
-                '{{ iceberg_spark_runtime().spark_jar_package }}')
+                '{{ iceberg_spark_runtime(example).spark_jar_package }}')
         ... rest of spark config
         .getOrCreate()
     ```
@@ -47,7 +43,7 @@ In pyspark, usage would look like...
     ```python
     SparkSession.builder
         .config('spark.jars.packages',
-                '{{ iceberg_spark_runtime().spark_jar_package }},{{ nessie_spark_extensions().spark_jar_package }}')
+                '{{ iceberg_spark_runtime(example).spark_jar_package }},{{ nessie_spark_extensions(example).spark_jar_package }}')
         ... rest of spark config
         .getOrCreate()
     ```
@@ -82,7 +78,7 @@ The Nessie Catalog needs the following parameters set in the Spark/Hadoop config
 
 These are set as follows in code (or through other methods as described [here](https://spark.apache.org/docs/latest/configuration.html))
 
-In these examples, `spark.jars.packages` is configured for Spark 3.3.x.  Consult the table above to find the version of that correspond to your Spark deployment.
+In these examples, `spark.jars.packages` is configured for Spark {{ example.spark }} with Scala {{ example.scala }}. Consult the table above to find the versions that correspond to your Spark deployment.
 
 === "Java"
     ```java
@@ -98,7 +94,7 @@ In these examples, `spark.jars.packages` is configured for Spark 3.3.x.  Consult
     String authType = "NONE";
     
         // for a local spark instance
-        conf.set("spark.jars.packages", "{{ iceberg_spark_runtime().spark_jar_package }},{{ nessie_spark_extensions().spark_jar_package }}")
+        conf.set("spark.jars.packages", "{{ iceberg_spark_runtime(example).spark_jar_package }},{{ nessie_spark_extensions(example).spark_jar_package }}")
             .set("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions,org.projectnessie.spark.extensions.NessieSparkSessionExtensions")
             .set("spark.sql.catalog.nessie.uri", url)
             .set("spark.sql.catalog.nessie.ref", ref)
@@ -124,7 +120,7 @@ In these examples, `spark.jars.packages` is configured for Spark 3.3.x.  Consult
     auth_type = "NONE"
     
         spark = SparkSession.builder \
-                .config("spark.jars.packages","{{ iceberg_spark_runtime().spark_jar_package }},{{ nessie_spark_extensions().spark_jar_package }}") \
+                .config("spark.jars.packages","{{ iceberg_spark_runtime(example).spark_jar_package }},{{ nessie_spark_extensions(example).spark_jar_package }}") \
                 .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions,org.projectnessie.spark.extensions.NessieSparkSessionExtensions") \
                 .config("spark.sql.catalog.nessie.uri", url) \
                 .config("spark.sql.catalog.nessie.ref", ref) \

@@ -4,6 +4,7 @@ version = "0.0.0"
 description = "Builds the Nessie site at https://projectnessie.org"
 requires-python = ">=3.11.5"
 dependencies = [
+  "defusedxml==0.7.1",
   "mkdocs==1.6.1",
   "mkdocs-awesome-pages-plugin==2.10.1",
   "mkdocs-include-markdown-plugin==7.3.2",
@@ -21,6 +22,7 @@ dependencies = [
 dev = [
   "pyrefly==1.5.2",
   "ruff==0.17.6",
+  "types-defusedxml==0.7.0.20260504",
 ]
 
 [tool.uv]
