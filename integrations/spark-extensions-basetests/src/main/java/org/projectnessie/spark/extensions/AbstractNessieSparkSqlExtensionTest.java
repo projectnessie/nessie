@@ -678,15 +678,15 @@ public abstract class AbstractNessieSparkSqlExtensionTest extends SparkSqlTestBa
             String.format("but %s is a org.apache.iceberg.hive.HiveCatalog", NON_NESSIE_CATALOG));
 
     // Catalog picked from the session
-    String catalog = spark.sessionState().catalogManager().currentCatalog().name();
+    String catalog = spark.catalog().currentCatalog();
     try {
-      spark.sessionState().catalogManager().setCurrentCatalog(NON_NESSIE_CATALOG);
+      spark.catalog().setCurrentCatalog(NON_NESSIE_CATALOG);
       assertThatThrownBy(() -> sql("LIST REFERENCES"))
           .hasMessageContaining("The command works only when the catalog is a NessieCatalog")
           .hasMessageContaining(
               String.format("but %s is a org.apache.iceberg.hive.HiveCatalog", NON_NESSIE_CATALOG));
     } finally {
-      spark.sessionState().catalogManager().setCurrentCatalog(catalog);
+      spark.catalog().setCurrentCatalog(catalog);
     }
   }
 
@@ -696,13 +696,13 @@ public abstract class AbstractNessieSparkSqlExtensionTest extends SparkSqlTestBa
         .containsExactlyInAnyOrder(row("Branch", defaultBranch(), defaultHash()));
 
     // Catalog picked from the session
-    String catalog = spark.sessionState().catalogManager().currentCatalog().name();
+    String catalog = spark.catalog().currentCatalog();
     try {
-      spark.sessionState().catalogManager().setCurrentCatalog("nessie");
+      spark.catalog().setCurrentCatalog("nessie");
       assertThat(sql("LIST REFERENCES"))
           .containsExactlyInAnyOrder(row("Branch", defaultBranch(), defaultHash()));
     } finally {
-      spark.sessionState().catalogManager().setCurrentCatalog(catalog);
+      spark.catalog().setCurrentCatalog(catalog);
     }
   }
 

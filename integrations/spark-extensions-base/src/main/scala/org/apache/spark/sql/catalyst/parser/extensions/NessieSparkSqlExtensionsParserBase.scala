@@ -52,10 +52,18 @@ import org.projectnessie.nessie.cli.grammar.ast.SingleStatement
 
 import scala.util.Try
 
-class NessieSparkSqlExtensionsParser(delegate: ParserInterface)
-    extends ParserInterface {
+/** Parses Nessie SQL statements and hands every other statement to `delegate`.
+  *
+  * This class is compiled once, against Spark 3.5. Each Spark variant provides
+  * the concrete `NessieSparkSqlExtensionsParser`, compiled against its own
+  * Spark version, which forwards the `ParserInterface` methods that the Spark
+  * version adds.
+  */
+abstract class NessieSparkSqlExtensionsParserBase(
+    protected val delegate: ParserInterface
+) extends ParserInterface {
 
-  import NessieSparkSqlExtensionsParser._
+  import NessieSparkSqlExtensionsParserBase._
 
   private lazy val substitutor = {
     Try(substitutorCtor.newInstance(SQLConf.get))
@@ -217,7 +225,7 @@ class NessieSparkSqlExtensionsParser(delegate: ParserInterface)
   }
 }
 
-object NessieSparkSqlExtensionsParser {
+object NessieSparkSqlExtensionsParserBase {
   private val substitutorCtor = {
     Try(classOf[VariableSubstitution].getConstructor(classOf[SQLConf]))
       .getOrElse(classOf[VariableSubstitution].getConstructor())

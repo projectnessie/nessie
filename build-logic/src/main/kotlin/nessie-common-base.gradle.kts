@@ -95,6 +95,15 @@ if (
         licenseHeaderFile(rootProject.file("codestyle/copyright-header-java.txt"))
         target("integrations/spark-extensions/shared/src/**/*.java")
       }
+      // The Spark variant projects are in `noSourceCheckProjects`, so check their sources here.
+      scala {
+        scalafmt()
+        licenseHeaderFile(
+          rootProject.file("codestyle/copyright-header-java.txt"),
+          "^(package|import) .*$",
+        )
+        target("integrations/spark-extensions/v*/src/**/scala/**")
+      }
     }
 
     if (project.plugins.hasPlugin("java-base")) {
