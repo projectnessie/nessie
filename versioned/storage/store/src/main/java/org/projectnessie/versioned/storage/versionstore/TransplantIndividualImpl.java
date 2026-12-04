@@ -33,9 +33,12 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.projectnessie.model.CommitMeta;
 import org.projectnessie.model.ContentKey;
 import org.projectnessie.versioned.BranchName;
@@ -155,10 +158,23 @@ final class TransplantIndividualImpl extends BaseCommitHelper implements Transpl
     fromCommitMeta(updatedMeta, createCommitBuilder);
 
     IndexesLogic indexesLogic = indexesLogic(persist);
+    Set<UUID> addedContentIds = new HashSet<>();
+    List<CreateCommit.Remove> replacedContent = new ArrayList<>();
     for (StoreIndexElement<CommitOp> el : indexesLogic.commitOperations(sourceCommit)) {
-      ObjId expectedId = idForExpectedContent(el.key(), sourceParentIndex);
+      CommitOp previous = expectedContentAt(el.key(), sourceParentIndex);
+      ObjId expectedId = previous != null ? previous.value() : null;
       CommitOp op = el.content();
       if (op.action().exists()) {
+        if (op.contentId() != null) {
+          addedContentIds.add(op.contentId());
+        }
+        if (previous != null
+            && expectedId != null
+            && previous.contentId() != null
+            && !previous.contentId().equals(op.contentId())) {
+          replacedContent.add(
+              commitRemove(el.key(), previous.payload(), expectedId, previous.contentId()));
+        }
         createCommitBuilder.addAdds(
             commitAdd(
                 el.key(), op.payload(), requireNonNull(op.value()), expectedId, op.contentId()));
@@ -166,6 +182,14 @@ final class TransplantIndividualImpl extends BaseCommitHelper implements Transpl
         createCommitBuilder.addRemoves(
             commitRemove(
                 el.key(), op.payload(), requireNonNull(expectedId, "expectedId"), op.contentId()));
+      }
+    }
+
+    // The source index stores the final ADD at a reused key. Recover its paired REMOVE when the
+    // previous ID is put at another key by this same commit.
+    for (CreateCommit.Remove remove : replacedContent) {
+      if (addedContentIds.contains(remove.contentId())) {
+        createCommitBuilder.addRemoves(remove);
       }
     }
 
