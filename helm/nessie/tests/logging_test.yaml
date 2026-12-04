@@ -28,14 +28,14 @@ tests:
     asserts:
       - matchRegex:
           path: data["application.properties"]
-          pattern: quarkus\.log\.console\.enable=true\n
+          pattern: quarkus\.log\.console\.enabled=true\n
   - it: should disable console logging
     set:
       log.console.enabled: false
     asserts:
       - matchRegex:
           path: data["application.properties"]
-          pattern: quarkus\.log\.console\.enable=false\n
+          pattern: quarkus\.log\.console\.enabled=false\n
   - it: should set console log level
     set:
       log.console.threshold: WARN
@@ -69,14 +69,14 @@ tests:
     asserts:
       - matchRegex:
           path: data["application.properties"]
-          pattern: quarkus\.log\.file\.enable=false\n
+          pattern: quarkus\.log\.file\.enabled=false\n
   - it: should enable file logging
     set:
       log.file.enabled: true
     asserts:
       - matchRegex:
           path: data["application.properties"]
-          pattern: quarkus\.log\.file\.enable=true\n
+          pattern: quarkus\.log\.file\.enabled=true\n
   - it: should set file log level
     set:
       log.file.enabled: true
