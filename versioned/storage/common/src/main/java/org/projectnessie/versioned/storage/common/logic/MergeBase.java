@@ -127,6 +127,7 @@ public abstract class MergeBase {
         // Populate the CANDIDATE flag "down".
         reachabilityFlags |= CANDIDATE;
       } else if (commit.isCandidate() && commit.clearResult()) {
+        // Trim obvious redundant bases here; the final walk checks the remaining candidates.
         result.remove(commit);
       }
 
