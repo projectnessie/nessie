@@ -470,6 +470,7 @@ class BaseCommitHelper {
                   if (NAMESPACE.equals(contentTypeForPayload(op.payload()))
                       && mergeBehaviors.mergeBehavior(key) == MergeBehavior.NORMAL) {
                     // Keep the target namespace when both branches created it independently.
+                    keyDetailsMap.put(key, keyDetails(MergeBehavior.NORMAL, null));
                     return ConflictResolution.DROP;
                   }
                 }

@@ -459,6 +459,8 @@ public abstract class AbstractMerge extends AbstractNestedVersionStore {
     Namespace namespace = (Namespace) store().getValue(MAIN_BRANCH, key, false).content();
     soft.assertThat(result.wasSuccessful()).isTrue();
     soft.assertThat(result.wasApplied()).isEqualTo(force);
+    soft.assertThat(result.getDetails().get(key))
+        .isEqualTo(KeyDetails.keyDetails(force ? MergeBehavior.FORCE : MergeBehavior.NORMAL, null));
     soft.assertThat(namespace.getProperties())
         .isEqualTo(force ? sourceProperties : targetProperties);
   }
