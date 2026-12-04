@@ -17,7 +17,7 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 plugins {
-  id("nessie-conventions-java17")
+  id("nessie-conventions-java21")
   id("nessie-shadow-jar")
 }
 

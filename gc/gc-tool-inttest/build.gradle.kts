@@ -19,16 +19,22 @@ plugins {
   alias(libs.plugins.nessie.run)
 }
 
-tasks.withType<JavaCompile>().configureEach { options.release = 17 }
+tasks.withType<JavaCompile>().configureEach { options.release = 21 }
 
 publishingHelper { mavenName = "Nessie - GC - CLI integration test" }
 
-val sparkScala = useSparkScalaVersionsForProject("3.5", "2.13")
+val sparkScala = useSparkScalaVersionsForProject("4.1", "2.13")
 
 dnsjavaDowngrade()
 
 dependencies {
-  implementation(nessieProject("nessie-gc-tool", "shadow"))
+  // Not the "shadow" variant: the uber-jar bundles Netty 4.1 (via the Azure SDK) without
+  // relocation, which clashes with the Netty 4.2 required by Spark 4.
+  implementation(nessieProject("nessie-gc-tool"))
+
+  // Enforce a single version of Netty among dependencies
+  // (Spark, Hadoop and Azure)
+  implementation(enforcedPlatform(libs.netty.bom))
 
   compileOnly(libs.errorprone.annotations)
   compileOnly(nessieProject("nessie-immutables-std"))
@@ -145,4 +151,5 @@ nessieQuarkusApp {
   systemProperties.put("nessie.server.send-stacktrace-to-client", "true")
 }
 
-forceJavaVersionForTests(sparkScala.runtimeJavaVersion)
+// Spark 4.1 supports Java 21, which the GC libraries require.
+forceJavaVersionForTests(21)

@@ -19,11 +19,11 @@ plugins {
   alias(libs.plugins.nessie.run)
 }
 
-tasks.withType<JavaCompile>().configureEach { options.release = 17 }
+tasks.withType<JavaCompile>().configureEach { options.release = 21 }
 
 publishingHelper { mavenName = "Nessie - GC - Integration tests" }
 
-val sparkScala = useSparkScalaVersionsForProject("3.5", "2.13")
+val sparkScala = useSparkScalaVersionsForProject("4.1", "2.13")
 
 dependencies {
   implementation(libs.hadoop.client)
@@ -150,7 +150,8 @@ nessieQuarkusApp {
   systemProperties.put("nessie.server.send-stacktrace-to-client", "true")
 }
 
-forceJavaVersionForTests(sparkScala.runtimeJavaVersion)
+// Spark 4.1 supports Java 21, which the GC libraries require.
+forceJavaVersionForTests(21)
 
 // Spark stuff is veeery sticky
 tasks.named<Test>("intTest").configure { forkEvery = 1 }
