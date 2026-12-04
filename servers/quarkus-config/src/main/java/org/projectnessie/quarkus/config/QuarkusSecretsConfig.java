@@ -37,9 +37,8 @@ import org.immutables.value.Value;
  *   <li>{@code AMAZON} AWS Secrets Manager. See the <a
  *       href="https://docs.quarkiverse.io/quarkus-amazon-services/dev/amazon-secretsmanager.html#_configuration_reference">Quarkus
  *       docs for Amazon Services / Secrets Manager</a> for specific information.
- *   <li>{@code AZURE} AWS Secrets Manager. <b>NOT SUPPORTED YET!</b> See the <a
- *       href="https://docs.quarkiverse.io/quarkus-azure-services/dev/quarkus-azure-key-vault.html#_extension_configuration_reference">Quarkus
- *       docs for Azure Key Vault</a> for specific information.
+ *   <li>{@code AZURE} Azure Key Vault. <b>NOT SUPPORTED YET!</b> See the {@code
+ *       nessie.secrets.azure.*} settings below.
  *   <li>{@code GOOGLE} Google Cloud Secrets Manager. <b>NOT SUPPORTED YET!</b>
  * </ul>
  *
@@ -60,6 +59,9 @@ public interface QuarkusSecretsConfig {
 
   /** Whether and how to cache retrieved secrets. */
   QuarkusSecretsCacheConfig cache();
+
+  /** Azure Key Vault settings. */
+  QuarkusSecretsAzureConfig azure();
 
   /** Timeout when retrieving a secret from the external secret manager, not supported for AWS. */
   @WithDefault("PT2S")

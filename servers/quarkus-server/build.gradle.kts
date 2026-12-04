@@ -173,8 +173,8 @@ dependencies {
   testFixturesImplementation("software.amazon.awssdk:url-connection-client")
   testFixturesApi(libs.quarkus.vault.deployment)
 
-  testFixturesApi(enforcedPlatform(libs.quarkus.azure.services.bom))
-  testFixturesApi("io.quarkiverse.azureservices:quarkus-azure-keyvault")
+  testFixturesApi(platform(libs.azuresdk.bom))
+  testFixturesApi("com.azure:azure-security-keyvault-secrets")
 
   testFixturesApi(platform("org.apache.iceberg:iceberg-bom:$versionIceberg"))
   testFixturesApi("org.apache.iceberg:iceberg-core")
