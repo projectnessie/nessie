@@ -93,6 +93,7 @@ import org.projectnessie.versioned.storage.common.indexes.StoreIndex;
 import org.projectnessie.versioned.storage.common.indexes.StoreIndexElement;
 import org.projectnessie.versioned.storage.common.indexes.StoreKey;
 import org.projectnessie.versioned.storage.common.logic.CommitLogic;
+import org.projectnessie.versioned.storage.common.logic.CommitOpHandler;
 import org.projectnessie.versioned.storage.common.logic.CommitRetry.RetryException;
 import org.projectnessie.versioned.storage.common.logic.ConflictHandler.ConflictResolution;
 import org.projectnessie.versioned.storage.common.logic.CreateCommit;
@@ -523,11 +524,26 @@ class BaseCommitHelper {
           /*
            * Callback from the commit-logic telling us the value-ObjId for a key.
            */
-          (storeKey, valueId) -> {
-            ContentKey key = storeKeyToKey(storeKey);
-            // Note: key==null, if not the "main universe" or not a "content" discriminator
-            if (key != null) {
-              keyDetailsMap.putIfAbsent(key, keyDetails(mergeBehaviors.mergeBehavior(key), null));
+          new CommitOpHandler() {
+            @Override
+            public void nonConflicting(StoreKey storeKey, ObjId valueId) {
+              ContentKey key = storeKeyToKey(storeKey);
+              if (key != null) {
+                keyDetailsMap.putIfAbsent(key, keyDetails(mergeBehaviors.mergeBehavior(key), null));
+              }
+            }
+
+            @Override
+            public void omittedRenamePartner(StoreKey storeKey) {
+              ContentKey key = storeKeyToKey(storeKey);
+              if (key != null) {
+                keyDetailsMap.compute(
+                    key,
+                    (ignored, existing) ->
+                        existing != null && existing.getConflict() != null
+                            ? existing
+                            : keyDetails(MergeBehavior.DROP, null));
+              }
             }
           },
           /*

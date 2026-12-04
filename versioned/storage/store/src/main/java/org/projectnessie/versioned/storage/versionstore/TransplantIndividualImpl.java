@@ -27,7 +27,6 @@ import static org.projectnessie.versioned.storage.common.persist.ObjId.EMPTY_OBJ
 import static org.projectnessie.versioned.storage.versionstore.RefMapping.referenceNotFound;
 import static org.projectnessie.versioned.storage.versionstore.TypeMapping.fromCommitMeta;
 import static org.projectnessie.versioned.storage.versionstore.TypeMapping.objIdToHash;
-import static org.projectnessie.versioned.storage.versionstore.TypeMapping.storeKeyToKey;
 import static org.projectnessie.versioned.storage.versionstore.TypeMapping.toCommitMeta;
 
 import jakarta.annotation.Nonnull;
@@ -42,7 +41,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.projectnessie.model.CommitMeta;
 import org.projectnessie.model.ContentKey;
-import org.projectnessie.model.MergeBehavior;
 import org.projectnessie.versioned.BranchName;
 import org.projectnessie.versioned.Hash;
 import org.projectnessie.versioned.MergeResult;
@@ -54,11 +52,9 @@ import org.projectnessie.versioned.VersionStore.TransplantOp;
 import org.projectnessie.versioned.storage.common.exceptions.ObjNotFoundException;
 import org.projectnessie.versioned.storage.common.indexes.StoreIndex;
 import org.projectnessie.versioned.storage.common.indexes.StoreIndexElement;
-import org.projectnessie.versioned.storage.common.indexes.StoreKey;
 import org.projectnessie.versioned.storage.common.logic.CommitLogic;
 import org.projectnessie.versioned.storage.common.logic.CommitRetry.RetryException;
 import org.projectnessie.versioned.storage.common.logic.CreateCommit;
-import org.projectnessie.versioned.storage.common.logic.ImmutableCreateCommit;
 import org.projectnessie.versioned.storage.common.logic.IndexesLogic;
 import org.projectnessie.versioned.storage.common.objtypes.CommitObj;
 import org.projectnessie.versioned.storage.common.objtypes.CommitOp;
@@ -105,7 +101,6 @@ final class TransplantIndividualImpl extends BaseCommitHelper implements Transpl
     boolean empty = true;
     @SuppressWarnings("NonCanonicalType")
     Map<ContentKey, MergeResult.KeyDetails> keyDetailsMap = new HashMap<>();
-    Map<UUID, StoreKey> retainedContentKeys = new HashMap<>();
     for (CommitObj sourceCommit : mergeTransplantContext.sourceCommits()) {
       CreateCommit createCommit =
           cloneCommit(
@@ -114,20 +109,6 @@ final class TransplantIndividualImpl extends BaseCommitHelper implements Transpl
       validateMergeTransplantCommit(createCommit, transplantOp.validator(), targetParentIndex);
 
       verifyMergeTransplantCommitPolicies(targetParentIndex, sourceCommit);
-
-      createCommit =
-          withoutCopiesOfRetainedContent(
-              createCommit, targetParentIndex, mergeBehaviors, retainedContentKeys);
-      for (CreateCommit.Remove remove : createCommit.removes()) {
-        ContentKey key = storeKeyToKey(remove.key());
-        UUID id = remove.contentId();
-        if (key != null
-            && id != null
-            && mergeBehaviors.mergeBehavior(key) == MergeBehavior.DROP
-            && hasContentId(targetParentIndex, remove.key(), id)) {
-          retainedContentKeys.put(id, remove.key());
-        }
-      }
 
       List<Obj> objsToStore = new ArrayList<>();
       CommitObj newCommit =
@@ -163,56 +144,6 @@ final class TransplantIndividualImpl extends BaseCommitHelper implements Transpl
 
     return finishMergeTransplant(
         empty, transplantResult, newHead, transplantOp.dryRun(), hasConflicts);
-  }
-
-  private static CreateCommit withoutCopiesOfRetainedContent(
-      CreateCommit createCommit,
-      StoreIndex<CommitOp> targetIndex,
-      MergeBehaviors mergeBehaviors,
-      Map<UUID, StoreKey> retainedContentKeys) {
-    if (retainedContentKeys.isEmpty() || createCommit.adds().isEmpty()) {
-      return createCommit;
-    }
-
-    Map<UUID, StoreKey> skip = new HashMap<>();
-    for (CreateCommit.Add add : createCommit.adds()) {
-      UUID id = add.contentId();
-      ContentKey key = storeKeyToKey(add.key());
-      StoreKey retainedKey = retainedContentKeys.get(id);
-      if (id != null
-          && key != null
-          && retainedKey != null
-          && !retainedKey.equals(add.key())
-          && hasContentId(targetIndex, retainedKey, id)
-          && (add.expectedValue() == null
-              || mergeBehaviors.mergeBehavior(key) == MergeBehavior.FORCE)) {
-        skip.put(id, add.key());
-      }
-    }
-
-    // The commit logic checks both sides of a paired rename, including the destination conflict.
-    for (CreateCommit.Remove remove : createCommit.removes()) {
-      StoreKey destination = skip.get(remove.contentId());
-      if (destination != null && !destination.equals(remove.key())) {
-        skip.remove(remove.contentId());
-      }
-    }
-
-    if (skip.isEmpty()) {
-      return createCommit;
-    }
-    return ImmutableCreateCommit.copyOf(createCommit)
-        .withAdds(
-            createCommit.adds().stream().filter(add -> !skip.containsKey(add.contentId())).toList())
-        .withRemoves(
-            createCommit.removes().stream()
-                .filter(remove -> !skip.containsKey(remove.contentId()))
-                .toList());
-  }
-
-  private static boolean hasContentId(StoreIndex<CommitOp> index, StoreKey key, UUID id) {
-    CommitOp existing = expectedContentAt(key, index);
-    return existing != null && id.equals(existing.contentId());
   }
 
   private CreateCommit cloneCommit(

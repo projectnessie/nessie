@@ -189,7 +189,12 @@ public interface CommitLogic {
         key -> true);
   }
 
-  /** Build a commit while keeping excluded operations visible for rename pairing. */
+  /**
+   * Build a commit while keeping excluded operations visible when pairing renames.
+   *
+   * @param includeOperation determines which keys can be written. Excluding either side of a
+   *     rename also excludes its partner.
+   */
   @Nonnull
   CommitObj buildCommitObj(
       @Nonnull CreateCommit createCommit,

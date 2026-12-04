@@ -718,6 +718,7 @@ final class CommitLogicImpl implements CommitLogic {
         continue;
       }
       if (!sourcesAccepted) {
+        commitOpHandler.omittedRenamePartner(key);
         continue;
       }
 
@@ -734,17 +735,21 @@ final class CommitLogicImpl implements CommitLogic {
     while (!omittedDestinations.isEmpty()) {
       StoreKey destination = omittedDestinations.removeFirst();
       for (StoreKey source : renameSources.getOrDefault(destination, emptyList())) {
-        removals.remove(source);
+        if (removals.remove(source) != null) {
+          commitOpHandler.omittedRenamePartner(source);
+        }
 
         // A pending addition to the source key may have relied on the source being vacated.
         StoreIndexElement<CommitOp> existing = existingFromIndex(fullIndex, source);
         if (existing != null) {
           PlannedAddition dependent = additions.remove(source);
           if (dependent != null) {
+            // Report the conflict, but even FORCE cannot overwrite the retained rename source.
             handleConflict(
                 conflictHandler,
                 conflicts,
                 commitConflict(source, KEY_EXISTS, dependent.op(), existing.content()));
+            commitOpHandler.omittedRenamePartner(source);
             omittedDestinations.addLast(source);
           }
         }
