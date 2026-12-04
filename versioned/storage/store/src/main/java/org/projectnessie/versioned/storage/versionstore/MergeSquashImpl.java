@@ -83,10 +83,6 @@ final class MergeSquashImpl extends BaseMergeTransplantSquash implements Merge {
   }
 
   private ObjId identifyMergeBase(ObjId fromId) throws ReferenceNotFoundException {
-    if (EMPTY_OBJ_ID.equals(fromId) && !EMPTY_OBJ_ID.equals(headId())) {
-      // A source without commits has no changes relative to the empty root.
-      return EMPTY_OBJ_ID;
-    }
     CommitLogic commitLogic = commitLogic(persist);
     try {
       return commitLogic.findMergeBase(headId(), fromId);
