@@ -363,6 +363,35 @@ public class TestMergeBase {
     soft.assertThat(repo.loaded).contains(a, side, b, c, d, e, f, g).hasSizeLessThanOrEqualTo(10);
   }
 
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void afterCrossMergeWithSideBranchJoiningAtTheRoot(boolean reverse) {
+    CommitObj root = repo.add(repo.buildCommit("shared root", null));
+    CommitObj tail = root;
+    CommitObj side = root;
+    for (int i = 0; i < 1000; i++) {
+      tail = repo.add(repo.buildCommit("main tail " + i, tail));
+      side = repo.add(repo.buildCommit("side tail " + i, side));
+    }
+    CommitObj a = repo.add(repo.buildCommit("a", tail));
+    CommitObj b = repo.add(repo.buildCommit("b", a));
+    CommitObj c = repo.add(repo.buildCommit("c", a).addSecondaryParents(side.id()));
+    CommitObj d = repo.add(repo.buildCommit("d", b).addSecondaryParents(c.id()));
+    CommitObj e = repo.add(repo.buildCommit("e", c).addSecondaryParents(b.id()));
+
+    soft.assertThat(
+            MergeBase.builder()
+                .loadCommit(repo::loadCommit)
+                .targetCommitId((reverse ? d : e).id())
+                .fromCommitId((reverse ? e : d).id())
+                .build()
+                .identifyMergeBase())
+        .isEqualTo((reverse ? c : b).id());
+    // Both bases are genuine and the branch histories converge only at the root.
+    // The reachability walk loads each fixture commit once in this case.
+    soft.assertThat(repo.loaded).hasSize(2005);
+  }
+
   private CommitObj longCommonTail() {
     CommitObj tail = repo.add(repo.initialCommit());
     for (int i = 0; i < 1000; i++) {
