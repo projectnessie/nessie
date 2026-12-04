@@ -1240,6 +1240,10 @@ public abstract class AbstractCommits extends AbstractNestedVersionStore {
     soft.assertThat(result.wasApplied()).isTrue();
     Map<ContentKey, ContentResult> actual = store().getValues(target, keys, false);
     if (originalBehavior == MergeBehavior.DROP || destinationBehavior == MergeBehavior.DROP) {
+      soft.assertThat(result.getDetails().get(original).getMergeBehavior())
+          .isEqualTo(MergeBehavior.DROP);
+      soft.assertThat(result.getDetails().get(next).getMergeBehavior())
+          .isEqualTo(MergeBehavior.DROP);
       soft.assertThat(actual).containsAllEntriesOf(before).hasSize(before.size() + 1);
       soft.assertThat(actual.get(independent)).isEqualTo(sourceValues.get(independent));
     } else {
