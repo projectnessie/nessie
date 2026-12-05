@@ -17,6 +17,7 @@ package org.projectnessie.client.http.impl.apache;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -36,6 +37,7 @@ import org.projectnessie.client.http.impl.HttpRuntimeConfig;
 final class ApacheHttpClient implements HttpClient {
   final HttpRuntimeConfig config;
   final CloseableHttpClient client;
+  private final AtomicBoolean closed = new AtomicBoolean();
 
   ApacheHttpClient(HttpRuntimeConfig config) {
     this.config = config;
@@ -91,6 +93,9 @@ final class ApacheHttpClient implements HttpClient {
 
   @Override
   public HttpRequest newRequest(URI baseUri) {
+    if (closed.get()) {
+      throw new IllegalStateException("Nessie HTTP client is closed");
+    }
     return new ApacheRequest(this, baseUri);
   }
 
@@ -101,6 +106,9 @@ final class ApacheHttpClient implements HttpClient {
 
   @Override
   public void close() {
+    if (!closed.compareAndSet(false, true)) {
+      return;
+    }
     try {
       client.close();
     } catch (IOException e) {

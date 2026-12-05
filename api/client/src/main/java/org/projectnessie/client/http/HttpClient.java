@@ -41,6 +41,7 @@ public interface HttpClient extends AutoCloseable {
     return newRequest(getBaseUri());
   }
 
+  /** Creates a request. Throws {@link IllegalStateException} if this client has been closed. */
   HttpRequest newRequest(URI baseUri);
 
   static Builder builder() {

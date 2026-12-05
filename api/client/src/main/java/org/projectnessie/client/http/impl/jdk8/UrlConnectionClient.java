@@ -16,6 +16,7 @@
 package org.projectnessie.client.http.impl.jdk8;
 
 import java.net.URI;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.projectnessie.client.http.HttpClient;
 import org.projectnessie.client.http.HttpRequest;
 import org.projectnessie.client.http.impl.HttpRuntimeConfig;
@@ -32,6 +33,7 @@ final class UrlConnectionClient implements HttpClient {
       "Nessie's URLConnection client does not support the configuration options to specify SSL parameters. Switch to Java 11 instead.";
 
   private final HttpRuntimeConfig config;
+  private final AtomicBoolean closed = new AtomicBoolean();
 
   /**
    * Construct an HTTP client with a universal Accept header.
@@ -47,6 +49,9 @@ final class UrlConnectionClient implements HttpClient {
 
   @Override
   public HttpRequest newRequest(URI baseUri) {
+    if (closed.get()) {
+      throw new IllegalStateException("Nessie HTTP client is closed");
+    }
     return new UrlConnectionRequest(config, baseUri);
   }
 
@@ -57,6 +62,8 @@ final class UrlConnectionClient implements HttpClient {
 
   @Override
   public void close() {
-    config.close();
+    if (closed.compareAndSet(false, true)) {
+      config.close();
+    }
   }
 }
