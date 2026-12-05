@@ -207,6 +207,13 @@ public class AbstractBasePersistTests {
 
     Obj genericFetched = persist.fetchObj(idGeneric);
     soft.assertThat(genericFetched).isEqualTo(genericObj);
+    try (CloseableIterator<Obj> scan = persist.scanAllObjects(Set.of(genericType))) {
+      soft.assertThat(newArrayList(scan)).containsExactly(genericObj);
+    }
+    ObjType missingType = newGenericObjType("missingType_" + UUID.randomUUID());
+    try (CloseableIterator<Obj> scan = persist.scanAllObjects(Set.of(missingType))) {
+      soft.assertThat(newArrayList(scan)).isEmpty();
+    }
   }
 
   static Stream<Arguments> genericObj() {
