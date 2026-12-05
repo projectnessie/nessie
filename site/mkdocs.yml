@@ -165,6 +165,9 @@ markdown_extensions:
       custom_checkbox: true
   - pymdownx.tilde
 
+exclude_docs: |
+  generated-docs/
+
 watch:
   - in-dev
   - overrides
