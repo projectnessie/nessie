@@ -15,8 +15,27 @@
  */
 package org.projectnessie.catalog.formats.iceberg.meta;
 
+import java.util.Map;
+
 public final class IcebergTableProperties {
   private IcebergTableProperties() {}
+
+  private static final Map<String, String> DEPRECATED_PROPERTIES =
+      Map.of(
+          "write.object-storage.path", "Use 'write.data.path' instead.",
+          "write.folder-storage.path", "Use 'write.data.path' instead.",
+          "write.manifest-lists.enabled", "Manifest lists are always enabled.");
+
+  /** Checks properties being set. Existing metadata can still be read and cleaned up. */
+  public static void rejectDeprecatedProperties(Map<String, String> updates) {
+    for (String key : updates.keySet()) {
+      String replacement = DEPRECATED_PROPERTIES.get(key);
+      if (replacement != null) {
+        throw new IllegalArgumentException(
+            "Iceberg property '" + key + "' is deprecated. " + replacement);
+      }
+    }
+  }
 
   public static final String AVRO_COMPRESSION = "write.avro.compression-codec";
   public static final String DELETE_AVRO_COMPRESSION = "write.delete.avro.compression-codec";
