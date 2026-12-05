@@ -78,6 +78,7 @@ import org.projectnessie.error.NessieNamespaceNotEmptyException;
 import org.projectnessie.error.NessieNamespaceNotFoundException;
 import org.projectnessie.error.NessieNotFoundException;
 import org.projectnessie.error.NessieReferenceConflictException;
+import org.projectnessie.error.NessieReferenceNotFoundException;
 import org.projectnessie.error.ReferenceConflicts;
 import org.projectnessie.model.Branch;
 import org.projectnessie.model.CommitConsistency;
@@ -2059,8 +2060,8 @@ public abstract class BaseTestNessieApi {
         .containsExactly(ConflictType.NAMESPACE_ABSENT);
 
     soft.assertThatThrownBy(() -> api().getReference().refName("main@12345678").get())
-        .isInstanceOf(NessieBadRequestException.class)
-        .hasMessageEndingWith("Hashes are not allowed when fetching a reference by name");
+        .isInstanceOf(NessieReferenceNotFoundException.class)
+        .hasMessageContaining("Could not find commit '12345678' in reference 'main'");
   }
 
   @Test

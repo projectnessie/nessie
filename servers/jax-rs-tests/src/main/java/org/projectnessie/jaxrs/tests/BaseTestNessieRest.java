@@ -813,14 +813,14 @@ public abstract class BaseTestNessieRest extends BaseTestNessieApi {
 
   @Test
   @NessieApiVersions(versions = {NessieApiVersion.V2})
-  public void getRefByNameHashNotAllowed() {
+  public void getRefByNameRejectsUnknownHash() {
     NessieError nessieError =
-        rest().get("trees/main@12345678").then().statusCode(400).extract().as(NessieError.class);
+        rest().get("trees/main@12345678").then().statusCode(404).extract().as(NessieError.class);
     soft.assertThat(nessieError)
         .extracting(NessieError::getStatus, NessieError::getErrorCode)
-        .containsExactly(400, ErrorCode.BAD_REQUEST);
+        .containsExactly(404, ErrorCode.REFERENCE_NOT_FOUND);
     soft.assertThat(nessieError.getMessage())
-        .contains("Hashes are not allowed when fetching a reference by name");
+        .contains("Could not find commit '12345678' in reference 'main'");
   }
 
   @NessieApiVersions(versions = {NessieApiVersion.V2})
