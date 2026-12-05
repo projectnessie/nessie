@@ -40,7 +40,8 @@ data:
     {{- $_ = set $map "nessie.version.store.persist.cache-invalidations.service-names" $serviceNamesMgmt -}}
     {{- $_ = set $map "nessie.version.store.persist.cache-invalidations.valid-tokens" $cacheInvalToken -}}
 
-    {{- $_ = set $map "quarkus.http.port" (get (first .Values.service.ports) "number") -}}
+    {{- $httpPort := first .Values.service.ports -}}
+    {{- $_ = set $map "quarkus.http.port" (default $httpPort.number $httpPort.targetPort) -}}
     {{- $_ = set $map "quarkus.management.port" .Values.managementService.portNumber -}}
 
     {{- $_ = set $map "quarkus.log.level" (coalesce .Values.logLevel .Values.log.level) -}}
