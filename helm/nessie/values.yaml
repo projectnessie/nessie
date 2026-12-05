@@ -800,8 +800,9 @@ service:
   # -- The type of service to create.
   type: ClusterIP
   # -- The ports the service will listen on.
-  # At least one port is required; the first port implicitly becomes the HTTP port that the
-  # application will use for serving API requests. By default, it's 19120.
+  # Set targetPort to use a different numeric port on the container. It defaults to number.
+  # At least one port is required. The application binds HTTP to the first port's targetPort,
+  # which defaults to 19120 with the standard values.
   # Note: port names must be unique and no more than 15 characters long.
   ports:
     - name: nessie-http
@@ -862,7 +863,7 @@ extraServices: []
   #    nameSuffix: "-ext"
   #    # -- The type of service to create.
   #    type: LoadBalancer
-  #    # -- The ports the service will listen on.
+  #    # -- The ports the service will listen on. Use targetPort to select a different container port.
   #    ports:
   #    - name: nessie-http
   #      number: 19120

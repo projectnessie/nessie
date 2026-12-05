@@ -35,7 +35,7 @@ spec:
     {{- range .Values.service.ports }}
     - name: {{ .name }}
       port: {{ .number }}
-      targetPort: {{ .number }}
+      targetPort: {{ (default .number .targetPort) | int }}
       protocol: TCP
       {{- if and (or (eq $.Values.service.type "NodePort") (eq $.Values.service.type "LoadBalancer")) .nodePort }}
       nodePort: {{ .nodePort }}
@@ -100,7 +100,7 @@ spec:
     {{- range $svc.ports }}
     - name: {{ .name }}
       port: {{ .number }}
-      targetPort: {{ .number }}
+      targetPort: {{ (default .number .targetPort) | int }}
       protocol: TCP
     {{- end }}
   {{- if $svc.sessionAffinity }}

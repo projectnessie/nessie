@@ -465,32 +465,41 @@ that they are consistent and that there are no overlaps.
 */}}
 {{- define "nessie.containerPorts" -}}
 {{- $ports := dict -}}
+{{- $servicePorts := list -}}
 {{- range $i, $port := .Values.service.ports -}}
+{{- $number := int $port.number -}}
+{{- $targetPort := (default $port.number $port.targetPort) | int -}}
 {{- if hasKey $ports $port.name -}}
 {{- fail (printf "service.ports[%d]: port name already taken: %v" $i $port.name) -}}
 {{- end -}}
-{{- if has $port.number (values $ports) -}}
-{{- fail (printf "service.ports[%d]: port number already taken: %v" $i $port.number) -}}
+{{- if has $number $servicePorts -}}
+{{- fail (printf "service.ports[%d]: port number already taken: %v" $i $number) -}}
 {{- end -}}
-{{- $_ := set $ports $port.name $port.number -}}
+{{- if has $targetPort (values $ports) -}}
+{{- fail (printf "service.ports[%d]: container port number already taken: %v" $i $targetPort) -}}
 {{- end -}}
+{{- $servicePorts = append $servicePorts $number -}}
+{{- $_ := set $ports $port.name $targetPort -}}
+{{- end -}}
+{{- $managementPort := int .Values.managementService.portNumber -}}
 {{- if hasKey $ports .Values.managementService.portName -}}
 {{- fail (print "managementService.portName: port name already taken: " .Values.managementService.portName ) -}}
 {{- end -}}
-{{- if has .Values.managementService.portNumber (values $ports) -}}
-{{- fail (print "managementService.portNumber: port number already taken: " .Values.managementService.portNumber) -}}
+{{- if has $managementPort (values $ports) -}}
+{{- fail (print "managementService.portNumber: port number already taken: " $managementPort) -}}
 {{- end -}}
-{{- $_ := set $ports .Values.managementService.portName .Values.managementService.portNumber -}}
+{{- $_ := set $ports .Values.managementService.portName $managementPort -}}
 {{- range $i, $svc := .Values.extraServices -}}
 {{- range $j, $port := $svc.ports -}}
+{{- $targetPort := (default $port.number $port.targetPort) | int -}}
 {{- if hasKey $ports $port.name -}}
-{{- if ne $port.number (get $ports $port.name) -}}
-{{- fail (printf "extraServices[%d].ports[%d]: wrong port number for port %s, expected %v, got %v" $i $j $port.name (get $ports $port.name) $port.number) -}}
+{{- if ne $targetPort (get $ports $port.name) -}}
+{{- fail (printf "extraServices[%d].ports[%d]: wrong container port for %s, expected %v, got %v" $i $j $port.name (get $ports $port.name) $targetPort) -}}
 {{- end -}}
-{{- else if has $port.number (values $ports) -}}
-{{- fail (printf "extraServices[%d].ports[%d]: port number already taken: %v" $i $j $port.number) -}}
+{{- else if has $targetPort (values $ports) -}}
+{{- fail (printf "extraServices[%d].ports[%d]: container port number already taken: %v" $i $j $targetPort) -}}
 {{- end -}}
-{{- $_ := set $ports $port.name $port.number -}}
+{{- $_ := set $ports $port.name $targetPort -}}
 {{- end -}}
 {{- end -}}
 ports:
