@@ -29,9 +29,12 @@ IMAGE_NAME=""
 GITHUB=0
 LOCAL=0
 NO_LATEST=0
+SKIP_GRADLE=0
 GRADLE_PROJECT=""
 PROJECT_DIR=""
 DOCKERFILE="Dockerfile-server"
+# All the platforms that are available
+PLATFORMS="linux/amd64,linux/arm64/v8,linux/ppc64le,linux/s390x"
 
 TOOL="$(which docker > /dev/null && echo docker || echo podman)"
 
@@ -50,6 +53,10 @@ function usage() {
       -l | --local                      Only build the image for local use (not multi-platform),
                                         not pushed to a registry. Can build with 'docker' and 'podman'.
       --no-latest                       Do not tag the image as latest or latest-java.
+      --platforms <platforms>           Comma-separated list of platforms for multi-platform builds
+                                        (default: ${PLATFORMS})
+      --skip-gradle                     Do not run the Gradle build, the Gradle project must have been
+                                        built before (including 'checkDistributionLicenses').
       -t | --tool                       Name of the podman/docker/podman-remote tool to use.
 
   Note: multiplatform builds only work with docker buildx, not implemented for podman.
@@ -100,6 +107,13 @@ while [[ $# -gt 0 ]]; do
     ;;
   --no-latest)
     NO_LATEST=1
+    ;;
+  --platforms)
+    PLATFORMS="$2"
+    shift
+    ;;
+  --skip-gradle)
+    SKIP_GRADLE=1
     ;;
   -t | --TOOL)
     TOOL="$2"
@@ -159,10 +173,12 @@ fi
 #
 # Gradle Build
 #
-gh_group "Build Java"
-./gradlew $CUSTOM_GRADLE_ARGS "${GRADLE_PROJECT}:clean" "${GRADLE_PROJECT}:build" -x "${GRADLE_PROJECT}:check"
-./gradlew $CUSTOM_GRADLE_ARGS "${GRADLE_PROJECT}:checkDistributionLicenses"
-gh_endgroup
+if [[ ${SKIP_GRADLE} == 0 ]] ; then
+  gh_group "Build Java"
+  ./gradlew $CUSTOM_GRADLE_ARGS "${GRADLE_PROJECT}:clean" "${GRADLE_PROJECT}:build" -x "${GRADLE_PROJECT}:check"
+  ./gradlew $CUSTOM_GRADLE_ARGS "${GRADLE_PROJECT}:checkDistributionLicenses"
+  gh_endgroup
+fi
 
 if [[ ${LOCAL} == 1 ]] ; then
   gh_group "Docker build"
@@ -178,8 +194,6 @@ if [[ ${LOCAL} == 1 ]] ; then
   gh_endgroup
 else
   gh_group "Docker buildx build"
-  # All the platforms that are available
-  PLATFORMS="linux/amd64,linux/arm64/v8,linux/ppc64le,linux/s390x"
   IMAGE_TAGS=(
     --tag "${IMAGE_NAME}:${IMAGE_TAG_BASE}"
     --tag "${IMAGE_NAME}:${IMAGE_TAG_BASE}-java"
