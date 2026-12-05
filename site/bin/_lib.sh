@@ -37,33 +37,11 @@ pull_remote () {
   git pull "${REMOTE}" "${BRANCH}"
 }
 
-# Sets up and activates the virtual environment
-virtual_env () {
-  echo " --> venv"
-
-  if [[ ! -e venv/ ]] ; then
-    if virtualenv -h >/dev/null 2>&1 ; then
-      virtualenv venv/
-      echo "     created"
-    else
-      echo "     NOT creating (virtualenv binary not found)"
-    fi
-  fi
-  if [[ -d venv/ ]] ; then
-    source venv/bin/activate
-    echo "     activated (${VIRTUAL_ENV})"
-  else
-    echo "     not activated"
-  fi
-}
-
-# Installs or upgrades dependencies specified in the 'requirements.txt' file using pip.
+# Creates or updates the Python environment in .venv/ from pyproject.toml and uv.lock.
 install_deps () {
   echo " --> install deps"
 
-  # Use pip to install or upgrade dependencies from the 'requirements.txt' file quietly
-  pip install -U pip
-  pip install -r requirements.txt --upgrade
+  uv sync --locked
 }
 
 # Checks if a provided argument is not empty. If empty, displays an error message and exits with a status code 1.
@@ -197,7 +175,7 @@ search_exclude_versioned_docs () {
   cd "${version_docs_dir}"
 
   # Modify .md files to exclude versioned documentation from search indexing
-  python3 -c "import glob
+  uv run --locked python -c "import glob
 for f in glob.glob('./**/*.md', recursive=True):
   lines = open(f).readlines()
   # Add an empty front-matter, if not present.
@@ -228,7 +206,7 @@ search_exclude_generated_docs () {
   cd "${version_docs_dir}"
 
   # Modify .md files to exclude versioned documentation from search indexing
-  python3 -c "import glob
+  uv run --locked python -c "import glob
 for f in glob.glob('./**/generated-docs/*.md', recursive=True):
   lines = open(f).readlines()
   # Add an empty front-matter, if not present.
