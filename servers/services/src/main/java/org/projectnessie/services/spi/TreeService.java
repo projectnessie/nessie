@@ -66,8 +66,16 @@ public interface TreeService {
       String pagingToken,
       PagedResponseHandler<R, Reference> pagedResponseHandler);
 
+  default Reference getReferenceByName(
+      @Valid @NotNull @Pattern(regexp = REF_NAME_REGEX, message = REF_NAME_MESSAGE) String refName,
+      FetchOption fetchOption)
+      throws NessieNotFoundException {
+    return getReferenceByName(refName, null, fetchOption);
+  }
+
   Reference getReferenceByName(
       @Valid @NotNull @Pattern(regexp = REF_NAME_REGEX, message = REF_NAME_MESSAGE) String refName,
+      @Nullable String hashOnRef,
       FetchOption fetchOption)
       throws NessieNotFoundException;
 
