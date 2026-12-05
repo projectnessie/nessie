@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.concurrent.Flow;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.projectnessie.client.http.HttpRequest;
 import org.projectnessie.client.http.impl.HttpRuntimeConfig;
 
@@ -38,7 +39,7 @@ import org.projectnessie.client.http.impl.HttpRuntimeConfig;
  */
 final class JavaHttpClient implements org.projectnessie.client.http.HttpClient {
   final HttpRuntimeConfig config;
-  private HttpClient client;
+  private final AtomicReference<HttpClient> client;
 
   /**
    * Executor used to serialize the response object to JSON.
@@ -77,13 +78,17 @@ final class JavaHttpClient implements org.projectnessie.client.http.HttpClient {
       clientBuilder.version(Version.HTTP_1_1);
     }
 
-    client = clientBuilder.build();
+    client = new AtomicReference<>(clientBuilder.build());
     writerPool = new ForkJoinPool(Math.max(8, ForkJoinPool.getCommonPoolParallelism()));
   }
 
   @Override
   public HttpRequest newRequest(URI baseUri) {
-    return new JavaRequest(this.config, baseUri, client::send, writerPool);
+    HttpClient openClient = client.get();
+    if (openClient == null) {
+      throw new IllegalStateException("Nessie HTTP client is closed");
+    }
+    return new JavaRequest(this.config, baseUri, openClient::send, writerPool);
   }
 
   @Override
@@ -94,15 +99,17 @@ final class JavaHttpClient implements org.projectnessie.client.http.HttpClient {
   @SuppressWarnings({"DataFlowIssue", "ResultOfMethodCallIgnored"})
   @Override
   public void close() {
+    HttpClient closingClient = client.getAndSet(null);
+    if (closingClient == null) {
+      return;
+    }
     Exception fail = null;
     try {
-      if (client instanceof AutoCloseable) {
-        ((AutoCloseable) client).close();
+      if (closingClient instanceof AutoCloseable) {
+        ((AutoCloseable) closingClient).close();
       }
     } catch (Exception e) {
       fail = e;
-    } finally {
-      client = null;
     }
 
     try {

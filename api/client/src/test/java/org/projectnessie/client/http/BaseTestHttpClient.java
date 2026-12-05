@@ -335,6 +335,19 @@ public abstract class BaseTestHttpClient {
   }
 
   @Test
+  void testClosedClientRejectsNewRequests() {
+    HttpClient closedClient = createClient(httpServer.getUri(), b -> {});
+    closedClient.close();
+
+    assertThatThrownBy(closedClient::newRequest)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Nessie HTTP client is closed");
+    assertThatThrownBy(() -> closedClient.newRequest(httpServer.getUri()))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Nessie HTTP client is closed");
+  }
+
+  @Test
   void testNullPerRequestBaseUri() {
     try (HttpClient client = createClient(null, b -> {})) {
       assertThatThrownBy(() -> client.newRequest(null))
