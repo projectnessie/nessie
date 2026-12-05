@@ -148,8 +148,7 @@ create_latest () {
   # Exclude the latest-version-NUMBER directory from the search index
   # (keeps the 'nessie-latest' in the search index)
   search_exclude_versioned_docs "build/versions/${version}"
-  # Only exclude the raw generated .md files (those are included).
-  search_exclude_generated_docs "build/versions/latest"
+  add_include_delimiter_to_generated_docs "build/versions/latest"
 
   cd build/versions/
 
@@ -210,12 +209,12 @@ for f in glob.glob('./**/*.md', recursive=True):
   cd - > /dev/null
 }
 
-# Excludes generated documentation from search indexing by modifying .md files.
+# Adds the '<!--start-->' delimiter, required by the include-markdown plugin (see the `start`
+# option in mkdocs.yml), to the generated .md files, which are only used via `{% include %}`.
 # Arguments:
-#   $1: version_docs_dir - The docs/ directory of the versioned documentation to exclude from
-#       search indexing.
-search_exclude_generated_docs () {
-  echo " --> search exclude generated docs"
+#   $1: version_docs_dir - The docs/ directory of the versioned documentation.
+add_include_delimiter_to_generated_docs () {
+  echo " --> add include delimiter to generated docs"
 
   local version_docs_dir
   version_docs_dir="$1"
@@ -227,14 +226,11 @@ search_exclude_generated_docs () {
 
   cd "${version_docs_dir}"
 
-  # Modify .md files to exclude versioned documentation from search indexing
   python3 -c "import glob
 for f in glob.glob('./**/generated-docs/*.md', recursive=True):
   lines = open(f).readlines()
-  # Add an empty front-matter, if not present.
-  if lines[0] != '---\n':
-    lines = ['---\n', '---\n', '<!--start-->\n', '\n'] + lines
-  lines = lines[:1] + ['search:\n', '  exclude: true\n'] + lines[1:]
+  if lines[0] != '<!--start-->\n':
+    lines = ['<!--start-->\n', '\n'] + lines
   open(f, 'w').writelines(lines)
 "
 
