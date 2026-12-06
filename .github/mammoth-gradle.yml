@@ -1,0 +1,22 @@
+# Copyright (C) 2026 Dremio
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Shared Mammoth Gradle cache settings for the cache steps in ci.yml and ci-quarkus-cr.yml.
+# See https://github.com/buildish-tooling/buildish-mammoth-cache
+cache-partitions:
+  # code-checks resolves the widest set of dependencies, so it writes Gradle's dependency metadata.
+  - id: dependency-metadata
+    writer: code-checks
+# The workers' deltas are only needed until the aggregator of the same run consumed them.
+worker-artifact-retention-days: 1
