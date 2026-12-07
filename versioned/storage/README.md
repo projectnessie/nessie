@@ -347,9 +347,15 @@ HTTP_ACCESS_LOG_LEVEL=ERROR java -Xms2g -Xmx2G \
 ### Microsoft SQL Server
 
 ```bash
-docker run -ti --rm -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Your_password123' -p 1433:1433 \
+docker run -ti --rm --name mssql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Your_password123' -p 1433:1433 \
   mcr.microsoft.com/mssql/server:2022-latest
 
+# After SQL Server is accepting connections, create the database named in the JDBC URL.
+# mssql-tools18 encrypts by default; -C trusts the container certificate (development only).
+docker exec mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Your_password123' -C \
+  -Q "CREATE DATABASE nessie"
+
+# trustServerCertificate skips TLS certificate validation. Development only; do not use it in production.
 HTTP_ACCESS_LOG_LEVEL=ERROR java -Xms2g -Xmx2G \
   -Dquarkus.http.port=19121 \
   -Dnessie.server.send-stacktrace-to-client=true \
@@ -359,7 +365,7 @@ HTTP_ACCESS_LOG_LEVEL=ERROR java -Xms2g -Xmx2G \
   -Dnessie.version.store.persist.jdbc.datasource=mssql \
   -Dquarkus.datasource.mssql.username=sa \
   -Dquarkus.datasource.mssql.password=Your_password123 \
-  -Dquarkus.datasource.mssql.jdbc.url='jdbc:sqlserver://localhost:1433;encrypt=false;databaseName=nessie' \
+  -Dquarkus.datasource.mssql.jdbc.url='jdbc:sqlserver://localhost:1433;databaseName=nessie;trustServerCertificate=true' \
   -jar servers/quarkus-server/build/quarkus-app/quarkus-run.jar
 ```
 

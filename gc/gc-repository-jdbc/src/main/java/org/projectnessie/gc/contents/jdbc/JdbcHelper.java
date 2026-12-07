@@ -34,14 +34,26 @@ public final class JdbcHelper {
 
   @SuppressWarnings("SqlSourceToSinkFlow")
   public static void createTables(Connection connection, boolean ifNotExists) throws SQLException {
+    String productName = connection.getMetaData().getDatabaseProductName().toLowerCase(Locale.ROOT);
     try (Statement st = connection.createStatement()) {
       Map<String, String> createTableStatements = getCreateTableStatements();
       for (String tableName : createTableStatements.keySet()) {
         if (!ifNotExists || !tableExists(connection, tableName)) {
-          st.execute(createTableStatements.get(tableName));
+          st.execute(adaptCreateTableDdl(createTableStatements.get(tableName), productName));
         }
       }
     }
+  }
+
+  /**
+   * SQL Server's {@code TIMESTAMP} is a rowversion, not a date-time, and a table can have only one.
+   * Live-set timestamps are stored as {@code DATETIME2} on SQL Server.
+   */
+  static String adaptCreateTableDdl(String ddl, String productName) {
+    if (SQL_SERVER_PRODUCT_NAME.equals(productName)) {
+      return ddl.replace(" TIMESTAMP", " DATETIME2");
+    }
+    return ddl;
   }
 
   @SuppressWarnings({"SqlSourceToSinkFlow", "SqlDialectInspection", "SqlNoDataSourceInspection"})
@@ -163,11 +175,15 @@ public final class JdbcHelper {
    */
   static boolean isIntegrityConstraintViolation(Throwable e) {
     if (e instanceof SQLException sqlException) {
+      int errorCode = sqlException.getErrorCode();
       return sqlException instanceof SQLIntegrityConstraintViolationException
           // e.g. H2
-          || CONSTRAINT_VIOLATION_SQL_CODE == sqlException.getErrorCode()
+          || CONSTRAINT_VIOLATION_SQL_CODE == errorCode
           // e.g. Postgres & Cockroach
-          || CONSTRAINT_VIOLATION_SQL_STATE.equals(sqlException.getSQLState());
+          || CONSTRAINT_VIOLATION_SQL_STATE.equals(sqlException.getSQLState())
+          // SQL Server duplicate primary key / unique index
+          || errorCode == SQL_SERVER_PK_VIOLATION
+          || errorCode == SQL_SERVER_UNIQUE_INDEX_VIOLATION;
     }
     return false;
   }
@@ -177,4 +193,13 @@ public final class JdbcHelper {
 
   /** H2 integrity constraint violation. */
   static final int CONSTRAINT_VIOLATION_SQL_CODE = 23505;
+
+  /** {@link DatabaseMetaData#getDatabaseProductName()} for Microsoft SQL Server, lower-cased. */
+  static final String SQL_SERVER_PRODUCT_NAME = "microsoft sql server";
+
+  /** SQL Server duplicate primary-key or unique-constraint violation. */
+  static final int SQL_SERVER_PK_VIOLATION = 2627;
+
+  /** SQL Server duplicate unique-index violation. */
+  static final int SQL_SERVER_UNIQUE_INDEX_VIOLATION = 2601;
 }

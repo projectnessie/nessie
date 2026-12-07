@@ -67,6 +67,19 @@ import org.projectnessie.versioned.storage.jdbc2.Jdbc2BackendBaseConfig;
  *   <li>Other MySQL-specific properties can be set using {@code quarkus.datasource.mysql.*}
  * </ul>
  *
+ * <p>To connect to a Microsoft SQL Server database instead, the following configuration should be
+ * used:
+ *
+ * <ul>
+ *   <li>{@code nessie.version.store.type=JDBC2}
+ *   <li>{@code nessie.version.store.persist.jdbc.datasource=mssql}
+ *   <li>{@code
+ *       quarkus.datasource.mssql.jdbc.url=jdbc:sqlserver://localhost:1433;databaseName=my_database}
+ *   <li>{@code quarkus.datasource.mssql.username=<your username>}
+ *   <li>{@code quarkus.datasource.mssql.password=<your password>}
+ *   <li>Other SQL Server-specific properties can be set using {@code quarkus.datasource.mssql.*}
+ * </ul>
+ *
  * <p>To connect to an H2 in-memory database, the following configuration should be used (note that
  * H2 is not recommended for production):
  *
@@ -86,10 +99,10 @@ public interface QuarkusJdbcConfig extends Jdbc2BackendBaseConfig {
 
   /**
    * The name of the datasource to use. Must correspond to a configured datasource under {@code
-   * quarkus.datasource.<name>}. Supported values are: {@code postgresql} {@code mariadb}, {@code
-   * mysql} and {@code h2}. If not provided, the default Quarkus datasource, defined using the
-   * {@code quarkus.datasource.*} configuration keys, will be used (the corresponding driver is
-   * PostgresQL). Note that it is recommended to define "named" JDBC datasources, see <a
+   * quarkus.datasource.<name>}. Supported values are: {@code postgresql}, {@code mariadb}, {@code
+   * mysql}, {@code mssql} and {@code h2}. If not provided, the default Quarkus datasource, defined
+   * using the {@code quarkus.datasource.*} configuration keys, will be used (the corresponding
+   * driver is PostgresQL). Note that it is recommended to define "named" JDBC datasources, see <a
    * href="https://quarkus.io/guides/datasource#jdbc-configuration">Quarkus JDBC config
    * reference</a>.
    */
