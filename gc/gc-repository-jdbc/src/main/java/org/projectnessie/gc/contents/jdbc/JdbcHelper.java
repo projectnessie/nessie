@@ -43,6 +43,9 @@ public final class JdbcHelper {
         }
       }
     }
+    // SQL Server runs sp_reset_connection when a pooled connection is returned, which rolls
+    // back uncommitted DDL. Commit so the tables survive for the next checkout.
+    commitSqlServerDdl(connection, productName);
   }
 
   /**
@@ -58,12 +61,21 @@ public final class JdbcHelper {
 
   @SuppressWarnings({"SqlSourceToSinkFlow", "SqlDialectInspection", "SqlNoDataSourceInspection"})
   public static void dropTables(Connection connection) throws SQLException {
+    String productName = connection.getMetaData().getDatabaseProductName().toLowerCase(Locale.ROOT);
     try (Statement st = connection.createStatement()) {
       for (String tableName : SqlDmlDdl.ALL_CREATES.keySet()) {
         if (tableExists(connection, tableName)) {
           st.execute("DROP TABLE " + tableName);
         }
       }
+    }
+    commitSqlServerDdl(connection, productName);
+  }
+
+  private static void commitSqlServerDdl(Connection connection, String productName)
+      throws SQLException {
+    if (SQL_SERVER_PRODUCT_NAME.equals(productName) && !connection.getAutoCommit()) {
+      connection.commit();
     }
   }
 
