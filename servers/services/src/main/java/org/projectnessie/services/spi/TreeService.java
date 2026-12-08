@@ -84,7 +84,7 @@ public interface TreeService {
     if (hashOnRef == null) {
       return getReferenceByName(refName, fetchOption);
     }
-    throw new UnsupportedOperationException(
+    throw new IllegalArgumentException(
         "Historical reference resolution is not supported by this TreeService implementation");
   }
 
