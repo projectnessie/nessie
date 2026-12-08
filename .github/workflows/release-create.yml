@@ -83,6 +83,11 @@ jobs:
       uses: ./.github/actions/dev-tool-java
     - name: Setup Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+    - name: Setup uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        # Reads the uv version from site/pyproject.toml. site/bin/release.sh uses uv.
+        working-directory: site
     ### END runner setup
 
     - name: Configure release-bot-user in git config

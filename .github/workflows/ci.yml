@@ -1029,10 +1029,14 @@ jobs:
         uses: ./.github/actions/dev-tool-java
       - name: Prepare Gradle build cache
         uses: ./.github/actions/ci-incr-build-cache-prepare
-      - name: Setup Python
-        uses: ./.github/actions/dev-tool-python
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: '3.11'
+          # Reads the uv version from site/pyproject.toml and the cache key from site/uv.lock
+          working-directory: site
+      - name: Check Python sources
+        run: make lint
+        working-directory: ./site
 
       - name: Generate Static Site
         run: make build
@@ -1041,7 +1045,7 @@ jobs:
           # Avoids the rate limit of unauthenticated GitHub API requests
           GITHUB_TOKEN: ${{ github.token }}
       - name: Check code block indentation
-        run: python3 check_code_indent.py
+        run: uv run --locked check_code_indent.py
         working-directory: ./site
       - name: Deploy Static Site to GitHub
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'projectnessie/nessie'

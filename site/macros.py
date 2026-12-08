@@ -1,72 +1,116 @@
-"""
-This file is enabled by mkdocs-macros-plugin: https://mkdocs-macros-plugin.readthedocs.io/en/latest/
-...and is directly targetted in the plugins.macros.module_name key of the mkdocs.yml configuration.
+#  Copyright (C) 2026 Dremio
+#
+#  Licensed under the Apache License, Version 2.0 (the "License");
+#  you may not use this file except in compliance with the License.
+#  You may obtain a copy of the License at
+#
+#  http://www.apache.org/licenses/LICENSE-2.0
+#
+#  Unless required by applicable law or agreed to in writing, software
+#  distributed under the License is distributed on an "AS IS" BASIS,
+#  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+#  See the License for the specific language governing permissions and
+#  limitations under the License.
+"""Provide the Spark package macros for the MkDocs integration guides.
+
+mkdocs-macros-plugin loads this module, see `plugins.macros.module_name` in `mkdocs.yml`.
+`bin/collect_spark_packages.py` generates the Spark packages, see `bin/build.sh`.
 """
 
 import json
+from pathlib import Path
+from typing import TypedDict
 
-def define_env(env):
-    """
-    This is the hook for defining variables, macros and filters.
+from mkdocs_macros.plugin import MacrosPlugin
 
-    - variables: the dictionary that contains the environment variables (extra in mkdocs.yml).
-    - macro: a decorator function, to declare a macro.  Will be universally available.
-    - filter: a function with one of more arguments, used to perform a transformation.  Will be universally available.
-    """
 
-    with open('iceberg_nessie_spark_versions.json') as f:
-      __iceberg_nessie_spark_versions = json.load(f)
+class SparkPackages(TypedDict):
+    """The Iceberg runtime and the matching Nessie extensions for one Spark, Scala and Iceberg version."""
 
-    def __maven_artifact(group, artifact, version):
-        """
-        Create a package of useful things about a Maven artifact.
-        Follows Maven naming conventions: https://maven.apache.org/guides/mini/guide-naming-conventions.html
-        """
-        group_slashified = group.replace('.', '/')
-        return {
-            'spark_jar_package': f'{group}:{artifact}:{version}',
-            'jar_url': f'https://repo.maven.apache.org/maven2/{group_slashified}/{artifact}/{version}/{artifact}-{version}.jar',
-            'all_versions_url': f"https://search.maven.org/artifact/{group}/{artifact}"
-        }
+    spark: str
+    scala: str
+    iceberg: str
+    nessie_client: str
+    extension: str | None
 
-    @env.macro
-    def spark_versions():
-      return __iceberg_nessie_spark_versions["sparkVersions"]
 
-    __latest_spark_version = spark_versions()[0]
+class IcebergChoice(TypedDict):
+    """The Spark packages for each Scala version of one Spark and Iceberg version."""
 
-    @env.macro
-    def spark_scala_versions(spark=__latest_spark_version):
-      return __iceberg_nessie_spark_versions["sparkVersion-" + spark + "-scalaVersions"]
+    iceberg: str
+    packages: list[SparkPackages]
 
-    @env.macro
-    def iceberg_versions():
-        return __iceberg_nessie_spark_versions["iceberg_nessie"].keys()
 
-    @env.macro
-    def nessie_iceberg_version(iceberg_version):
-        return __iceberg_nessie_spark_versions["iceberg_nessie"][iceberg_version]
+class SparkChoice(TypedDict):
+    """The Iceberg choices of one Spark version, newest Iceberg first."""
 
-    __latest_iceberg_version = env.variables.versions['iceberg']
+    spark: str
+    icebergs: list[IcebergChoice]
 
-    @env.macro
-    def iceberg_spark_runtime(spark=__latest_spark_version, iceberg_version=__latest_iceberg_version, scala="2.12"):
-        return __maven_artifact(
-            "org.apache.iceberg",
-            f"iceberg-spark-runtime-{spark}_{scala}",
-          iceberg_version
-        )
 
-    __latest_nessie_in_latest_iceberg = nessie_iceberg_version(__latest_iceberg_version)
+class Artifact(TypedDict):
+    """A Maven artifact in the form that `spark.jars.packages` takes, and the URL of its jar."""
 
-    @env.macro
-    def nessie_spark_extensions(spark=__latest_spark_version, nessie_version=__latest_nessie_in_latest_iceberg, scala="2.12"):
-        return __maven_artifact(
+    spark_jar_package: str
+    jar_url: str
+
+
+def artifact(group: str, name: str, version: str) -> Artifact:
+    """Return a Maven artifact on Maven Central."""
+    root = f"https://repo.maven.apache.org/maven2/{group.replace('.', '/')}/{name}"
+    return Artifact(spark_jar_package=f"{group}:{name}:{version}", jar_url=f"{root}/{version}/{name}-{version}.jar")
+
+
+def define_env(env: MacrosPlugin) -> None:
+    """Define the macros, called by mkdocs-macros-plugin."""
+    all_packages: list[SparkPackages] = json.loads(Path("iceberg_nessie_spark_versions.json").read_text())
+    packages = [row for row in all_packages if row["extension"]]
+
+    def spark_choices() -> list[SparkChoice]:
+        """Return the Spark packages that have Nessie extensions, in the order of the Spark build matrix."""
+        choices: dict[str, dict[str, list[SparkPackages]]] = {}
+        for row in packages:
+            choices.setdefault(row["spark"], {}).setdefault(row["iceberg"], []).append(row)
+        return [
+            SparkChoice(
+                spark=spark,
+                icebergs=[IcebergChoice(iceberg=iceberg, packages=rows) for iceberg, rows in icebergs.items()],
+            )
+            for spark, icebergs in choices.items()
+        ]
+
+    def newest_spark_packages() -> list[SparkPackages]:
+        """Return the Spark packages of the newest Iceberg release for each Spark and Scala version."""
+        newest: dict[tuple[str, str], SparkPackages] = {}
+        for row in packages:
+            newest.setdefault((row["spark"], row["scala"]), row)
+        return list(newest.values())
+
+    def example_packages() -> SparkPackages:
+        """Return the Spark packages for the examples: the newest Spark and Iceberg versions."""
+        return packages[0]
+
+    def iceberg_spark_runtime(row: SparkPackages) -> Artifact:
+        """Return the Iceberg Spark runtime of the Spark packages."""
+        return artifact("org.apache.iceberg", f"iceberg-spark-runtime-{row['spark']}_{row['scala']}", row["iceberg"])
+
+    def nessie_spark_extensions(row: SparkPackages) -> Artifact:
+        """Return the Nessie Spark extensions of the Spark packages."""
+        extension = row["extension"]
+        if extension is None:
+            msg = f"No Nessie Spark extensions for {row}"
+            raise ValueError(msg)
+        return artifact(
             "org.projectnessie.nessie-integrations",
-            f"nessie-spark-extensions-{spark}_{scala}",
-          nessie_version
+            f"nessie-spark-extensions-{row['spark']}_{row['scala']}",
+            extension,
         )
 
-    @env.macro
-    def nessie_spark_extensions_by_iceberg(spark=__latest_spark_version, iceberg_version=__latest_iceberg_version, scala="2.12"):
-        return nessie_spark_extensions(spark, nessie_iceberg_version(iceberg_version), scala)
+    for macro in (
+        spark_choices,
+        newest_spark_packages,
+        example_packages,
+        iceberg_spark_runtime,
+        nessie_spark_extensions,
+    ):
+        env.macro(macro)
