@@ -66,18 +66,27 @@ public interface TreeService {
       String pagingToken,
       PagedResponseHandler<R, Reference> pagedResponseHandler);
 
-  default Reference getReferenceByName(
+  Reference getReferenceByName(
       @Valid @NotNull @Pattern(regexp = REF_NAME_REGEX, message = REF_NAME_MESSAGE) String refName,
       FetchOption fetchOption)
-      throws NessieNotFoundException {
-    return getReferenceByName(refName, null, fetchOption);
-  }
+      throws NessieNotFoundException;
 
-  Reference getReferenceByName(
+  /**
+   * Fetches a reference at a commit reachable from the named reference. Existing implementations
+   * that do not resolve historical commits remain compatible and can override this method to
+   * provide revision lookup.
+   */
+  default Reference getReferenceByName(
       @Valid @NotNull @Pattern(regexp = REF_NAME_REGEX, message = REF_NAME_MESSAGE) String refName,
       @Nullable String hashOnRef,
       FetchOption fetchOption)
-      throws NessieNotFoundException;
+      throws NessieNotFoundException {
+    if (hashOnRef == null) {
+      return getReferenceByName(refName, fetchOption);
+    }
+    throw new UnsupportedOperationException(
+        "Historical reference resolution is not supported by this TreeService implementation");
+  }
 
   ReferenceHistoryResponse getReferenceHistory(
       @Valid @NotNull @Pattern(regexp = REF_NAME_REGEX, message = REF_NAME_MESSAGE) String refName,
