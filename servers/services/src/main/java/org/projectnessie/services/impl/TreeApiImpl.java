@@ -246,6 +246,12 @@ public class TreeApiImpl extends BaseApiImpl implements TreeService {
   }
 
   @Override
+  public Reference getReferenceByName(String refName, FetchOption fetchOption)
+      throws NessieNotFoundException {
+    return getReferenceByName(refName, null, fetchOption);
+  }
+
+  @Override
   public Reference getReferenceByName(
       String refName, @Nullable String hashOnRef, FetchOption fetchOption)
       throws NessieNotFoundException {
