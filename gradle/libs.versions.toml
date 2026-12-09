@@ -3,10 +3,10 @@
 [versions]
 bouncycastle = "1.70"
 checkstyle = "14.5.0"
-errorprone = "2.52.0"
+errorprone = "2.53.0"
 errorproneSlf4j = "0.1.29"
 gatling = "3.16.1"
-googleCloudBigdataoss = "4.0.11"
+googleCloudBigdataoss = "4.0.12"
 googleJavaFormat = "2.0.0"
 hadoop = "3.5.0"
 iceberg = "1.12.0" # While bumping this version, 'nessieClientVersion' must also be updated.
@@ -19,14 +19,14 @@ keycloak = "26.0.13"
 logback = "1.6.8"
 mavenResolver = "1.9.27"
 mockito="5.25.0"
-nessieClientVersion = "0.107.5" # Must be in sync with Nessie version in the Iceberg release.
-netty = "4.2.21.Final"
+nessieClientVersion = "0.108.8" # Must be in sync with Nessie version in the Iceberg release.
+netty = "4.2.22.Final"
 opentelemetry = "1.68.0"
 opentelemetryAlpha = "1.31.0-alpha"
 picocli = "4.7.6"
 protobuf = "4.36.2"
-quarkus = "3.40.1.2"
-quarkusVault = "4.10.0"
+quarkus = "3.40.2"
+quarkusVault = "5.0.0"
 slf4j = "2.0.20"
 
 # Backwards compatibility versions. Not referenced in this file to not let Renovate bump those versions.
@@ -57,14 +57,14 @@ errorprone-annotations = { module = "com.google.errorprone:error_prone_annotatio
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
 errorprone-slf4j = { module = "jp.skypencil.errorprone.slf4j:errorprone-slf4j", version.ref = "errorproneSlf4j" }
 findbugs-jsr305 = { module = "com.google.code.findbugs:jsr305", version = "3.0.2" }
-floci-testcontainers = { module = "io.floci:testcontainers-floci", version = "2.17.0" }
+floci-testcontainers = { module = "io.floci:testcontainers-floci", version = "2.18.0" }
 gatling-charts-highcharts = { module = "io.gatling.highcharts:gatling-charts-highcharts", version.ref = "gatling" }
 google-cloud-bigdataoss-gcs-connector = { module = "com.google.cloud.bigdataoss:gcs-connector", version.ref = "googleCloudBigdataoss" }
 google-cloud-bigdataoss-gcsio = { module = "com.google.cloud.bigdataoss:gcsio", version.ref = "googleCloudBigdataoss" }
-google-cloud-bigtable-bom = { module = "com.google.cloud:google-cloud-bigtable-bom", version = "2.89.0" }
-google-cloud-secretmanager-bom = { module = "com.google.cloud:google-cloud-secretmanager-bom", version = "2.103.0" }
+google-cloud-bigtable-bom = { module = "com.google.cloud:google-cloud-bigtable-bom", version = "2.90.0" }
+google-cloud-secretmanager-bom = { module = "com.google.cloud:google-cloud-secretmanager-bom", version = "2.104.0" }
 google-cloud-storage-bom = { module = "com.google.cloud:google-cloud-storage-bom", version = "2.79.0" }
-google-cloud-libraries-bom = { module = "com.google.cloud:libraries-bom", version = "26.94.0" }
+google-cloud-libraries-bom = { module = "com.google.cloud:libraries-bom", version = "26.95.0" }
 google-java-format = { module = "com.google.googlejavaformat:google-java-format", version.ref = "googleJavaFormat" }
 guava = { module = "com.google.guava:guava", version = "33.7.2-jre" }
 h2 = { module = "com.h2database:h2", version = "2.5.252" }
@@ -93,7 +93,7 @@ jaxb-impl = { module = "com.sun.xml.bind:jaxb-impl", version = "4.0.9" }
 jersey-bom = { module = "org.glassfish.jersey:jersey-bom", version = "4.0.3" }
 jersey-test-framework-provider-bundle = { module = "org.glassfish.jersey.test-framework.providers:jersey-test-framework-provider-bundle", version = "4.0.3" }
 jetbrains-annotations = { module = "org.jetbrains:annotations", version = "26.1.0" }
-jetty-bom = { module = "org.eclipse.jetty:jetty-bom", version = "12.1.15" }
+jetty-bom = { module = "org.eclipse.jetty:jetty-bom", version = "12.1.16" }
 jline = { module = "org.jline:jline", version = "4.7.1" }
 jmh-core = { module = "org.openjdk.jmh:jmh-core", version.ref = "jmh" }
 jmh-generator-annprocess = { module = "org.openjdk.jmh:jmh-generator-annprocess", version.ref = "jmh" }
@@ -115,10 +115,10 @@ microprofile-contextpropagation-api = { module = "org.eclipse.microprofile.conte
 microprofile-openapi = { module = "org.eclipse.microprofile.openapi:microprofile-openapi-api", version = "4.2" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter", version.ref = "mockito" }
-mongodb-driver-sync = { module = "org.mongodb:mongodb-driver-sync", version = "5.15.0" }
+mongodb-driver-sync = { module = "org.mongodb:mongodb-driver-sync", version = "5.17.0" }
 mssql-jdbc = { module = "com.microsoft.sqlserver:mssql-jdbc", version = "13.6.3.jre11" }
 nessie-runner-common = { module = "org.projectnessie.nessie-runner:nessie-runner-common", version = "0.32.7" }
-nessie-ui = { module = "org.projectnessie.nessie.ui:nessie-ui", version = "0.66.0" }
+nessie-ui = { module = "org.projectnessie.nessie.ui:nessie-ui", version = "0.67.0" }
 netty-bom = { module = "io.netty:netty-bom", version.ref = "netty" }
 okhttp3 = { module = "com.squareup.okhttp3:okhttp", version = "5.5.1" }
 opentelemetry-bom = { module = "io.opentelemetry:opentelemetry-bom", version.ref = "opentelemetry" }
@@ -126,7 +126,7 @@ opentelemetry-bom-alpha = { module = "io.opentelemetry:opentelemetry-bom-alpha",
 opentelemetry-instrumentation-bom-alpha = { module = "io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha", version.ref = "opentelemetryAlpha" }
 picocli = { module = "info.picocli:picocli-codegen", version.ref = "picocli" }
 picocli-codegen = { module = "info.picocli:picocli-codegen", version.ref = "picocli" }
-postgresql = { module = "org.postgresql:postgresql", version = "42.7.14" }
+postgresql = { module = "org.postgresql:postgresql", version = "42.7.15" }
 protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "protobuf" }
 quarkus-azure-services-bom = { module = "io.quarkiverse.azureservices:quarkus-azure-services-bom", version = "1.2.5" }
 quarkus-bom = { module = "io.quarkus.platform:quarkus-bom", version.ref = "quarkus" }

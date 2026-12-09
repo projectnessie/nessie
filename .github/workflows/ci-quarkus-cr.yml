@@ -430,16 +430,11 @@ jobs:
           echo ${DOCKER_VERSION}
           echo "DOCKER_VERSION=${DOCKER_VERSION}" >> ${GITHUB_ENV}
 
-      # Free disk space (minikube warning: "Docker is nearly out of disk space, which may cause
-      # deployments to fail! (85% of capacity)")
-      - name: Free disk space
-        uses: ./.github/actions/free-disk-space
-
       - name: Setup Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
         with:
           # https://helm.sh/docs/topics/version_skew/
-          version: 'v4.3.2'
+          version: 'v4.3.3'
 
       - name: Setup chart-testing
         uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
@@ -714,9 +709,6 @@ jobs:
         with:
           repository: ${{env.NESQUEIT_REPOSITORY}}
           ref: ${{env.NESQUEIT_BRANCH}}
-
-      - name: Free disk space
-        uses: ./.github/actions/free-disk-space
 
       - name: Setup runner
         uses: ./.github/actions/setup-runner

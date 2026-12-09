@@ -46,9 +46,6 @@ public final class CatalogUtils {
     SparkContext sparkContext = sparkSession.sparkContext();
 
     if (!(currentCatalog instanceof HasIcebergCatalog)) {
-      currentCatalog = sparkSession.sessionState().catalogManager().catalog(catalog);
-    }
-    if (!(currentCatalog instanceof HasIcebergCatalog)) {
       throw new IllegalArgumentException(
           "The command works only when the catalog is a NessieCatalog or a RESTCatalog using the Nessie Catalog Server, "
               + "but "

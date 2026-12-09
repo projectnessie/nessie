@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-plugins { id("nessie-conventions-java17") }
+plugins { id("nessie-conventions-java21") }
 
 extra["maven.name"] = "Nessie - Catalog - Secrets Azure"
 

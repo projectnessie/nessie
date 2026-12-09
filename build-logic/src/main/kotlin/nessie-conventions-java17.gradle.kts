@@ -14,8 +14,15 @@
  * limitations under the License.
  */
 
-// Conventions for projects being consumed by downstream clients.
+// Conventions for projects being consumed by downstream clients and projects that still run on
+// Java 17, for example the tests of Iceberg's iceberg-nessie module, which use
+// nessie-jaxrs-testextension.
+//
+// Only the main source set targets Java 17. All other source sets (tests, benchmarks, etc.) target
+// Java 21, because they may depend on Java 21 modules.
 
 plugins { id("nessie-common-java") }
 
-tasks.withType<JavaCompile>().configureEach { options.release = 17 }
+tasks.withType<JavaCompile>().configureEach {
+  options.release = if (name == "compileJava") 17 else 21
+}

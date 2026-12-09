@@ -12,15 +12,33 @@ as necessary. Empty sections will not end in the release notes.
 
 ### Breaking changes
 
+- Java 21 is now required for all Nessie artifacts except the client-facing ones (`nessie-client`,
+  `nessie-model` and `nessie-client-testextension`) and the test extensions that run an in-memory
+  Nessie server (`nessie-jaxrs-testextension`, `nessie-versioned-storage-testextension` and
+  `nessie-versioned-storage-inmemory-tests`, including their dependencies), which still support
+  Java 17. Java 21 is also required for the Nessie CLI and GC tool jars.
+
 ### New Features
 
 - JDBC2 version store: experimental support for **Microsoft SQL Server** (`jdbc:sqlserver://` URLs). The Nessie server, Server Admin tool, and GC tool ship the Microsoft JDBC driver and the Quarkus SQL Server datasource extension, configured via `quarkus.datasource.mssql.*`.
 
 ### Changes
 
+- Spark SQL extensions now bundle Nessie client 0.108.8, the version that Iceberg 1.12.0 uses.
+
 ### Deprecations
 
 ### Fixes
+
+- GC: `--cutoff` reference name patterns containing a top-level alternation now match whole
+  reference names. Previously `dev|qa` also matched references starting with `dev` or ending with
+  `qa`, for example `devops`, which then got that cutoff policy instead of the default one. Review
+  such patterns before upgrading: references that relied on the partial match now use the default
+  cutoff policy.
+
+- The Spark SQL extensions for Spark 4.0 and 4.1 now support SQL functions. Before this fix,
+  `CREATE FUNCTION ... RETURN` and calls to stored SQL functions failed with `AbstractMethodError`.
+  On Spark 4.1, query parameters of `SparkSession.sql` now reach Spark's parser.
 
 ### Commits
 

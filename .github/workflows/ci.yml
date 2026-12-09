@@ -606,16 +606,11 @@ jobs:
           echo ${DOCKER_VERSION}
           echo "DOCKER_VERSION=${DOCKER_VERSION}" >> ${GITHUB_ENV}
 
-      # Free disk space (minikube warning: "Docker is nearly out of disk space, which may cause
-      # deployments to fail! (85% of capacity)")
-      - name: Free disk space
-        uses: ./.github/actions/free-disk-space
-
       - name: Setup Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
         with:
           # https://helm.sh/docs/topics/version_skew/
-          version: 'v4.3.2'
+          version: 'v4.3.3'
 
       - name: Setup chart-testing
         uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
@@ -685,30 +680,49 @@ jobs:
       - name: Prepare Gradle build cache
         uses: ./.github/actions/ci-incr-build-cache-prepare
 
+      - name: Build Java
+        # Build all projects for the Docker images in a single Gradle invocation, which is a lot faster
+        # than letting 'build-push-images.sh' run Gradle twice per image.
+        run: |
+          ./gradlew \
+            :nessie-quarkus:assemble :nessie-quarkus:checkDistributionLicenses \
+            :nessie-gc-tool:assemble :nessie-gc-tool:checkDistributionLicenses \
+            :nessie-server-admin-tool:assemble :nessie-server-admin-tool:checkDistributionLicenses \
+            :nessie-cli:assemble :nessie-cli:checkDistributionLicenses
+
       - name: Docker images publishing
+        # Only build for amd64 + arm64. Building for ppc64le + s390x requires slow emulation.
         run: |
           tools/dockerbuild/build-push-images.sh \
             -g ":nessie-quarkus" \
             -p "servers/quarkus-server" \
             -d "Dockerfile-server" \
+            --skip-gradle \
+            --platforms "linux/amd64,linux/arm64/v8" \
             ${DOCKER_IMAGE}
 
           tools/dockerbuild/build-push-images.sh \
             -g ":nessie-gc-tool" \
             -p "gc/gc-tool" \
             -d "Dockerfile-gctool" \
+            --skip-gradle \
+            --platforms "linux/amd64,linux/arm64/v8" \
             ${DOCKER_GC_IMAGE}
 
           tools/dockerbuild/build-push-images.sh \
             -g ":nessie-server-admin-tool" \
             -p "tools/server-admin" \
             -d "Dockerfile-admintool" \
+            --skip-gradle \
+            --platforms "linux/amd64,linux/arm64/v8" \
             ${DOCKER_SERVER_ADMIN_IMAGE}
 
           tools/dockerbuild/build-push-images.sh \
             -g ":nessie-cli" \
             -p "cli/cli" \
             -d "Dockerfile-cli" \
+            --skip-gradle \
+            --platforms "linux/amd64,linux/arm64/v8" \
             ${DOCKER_CLI_IMAGE}
 
       - name: Cleanup buildx
@@ -744,8 +758,10 @@ jobs:
 
       - name: Check if Server Docker Java image works
         run: |
-          docker run --rm --detach --name nessie ${DOCKER_IMAGE}:latest-java
-          echo "Let Nessie Java Docker image run for one minute (to make sure it starts up fine)..."
+          docker run --rm --detach --name nessie --publish 127.0.0.1::9000 ${DOCKER_IMAGE}:latest-java
+          MGMT_ADDR="$(docker port nessie 9000/tcp | head -1)"
+          echo "Waiting up to one minute for the Nessie Java Docker image to become ready..."
+          READY=0
           for i in {1..60}; do
             STATUS="$(docker container inspect nessie | jq -r '.[0].State.Status')"
             if [[ ${STATUS} != "running" ]] ; then
@@ -760,9 +776,26 @@ jobs:
           !
               exit 1
             fi
+            if curl --silent --fail --output /dev/null "http://${MGMT_ADDR}/q/health/ready" ; then
+              READY=1
+              break
+            fi
             sleep 1
           done
-          echo "## Nessie Java Docker image smoke test: PASSED" >> $GITHUB_STEP_SUMMARY  
+          if [[ ${READY} != 1 ]] ; then
+            echo "Nessie Java Docker image did not become ready within one minute" > /dev/stderr
+            docker logs nessie
+            cat <<! >> $GITHUB_STEP_SUMMARY
+            ## Nessie Java Docker image FAILED (not ready)
+
+            \`\`\`
+            $(docker logs nessie)
+            \`\`\`
+          !
+            docker stop nessie
+            exit 1
+          fi
+          echo "## Nessie Java Docker image smoke test: PASSED" >> $GITHUB_STEP_SUMMARY
           echo "Nessie Java Docker image smoke test: PASSED"
           docker stop nessie
 
@@ -900,9 +933,6 @@ jobs:
           repository: ${{env.NESQUEIT_REPOSITORY}}
           ref: ${{env.NESQUEIT_BRANCH}}
 
-      - name: Free disk space
-        uses: ./.github/actions/free-disk-space
-
       - name: Setup runner
         uses: ./.github/actions/setup-runner
         with:
@@ -1007,6 +1037,9 @@ jobs:
       - name: Generate Static Site
         run: make build
         working-directory: ./site
+        env:
+          # Avoids the rate limit of unauthenticated GitHub API requests
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Check code block indentation
         run: python3 check_code_indent.py
         working-directory: ./site

@@ -18,7 +18,7 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 plugins {
   id("com.gradleup.shadow")
-  id("nessie-conventions-java17")
+  id("nessie-conventions-java21")
   id("nessie-shadow-jar")
   id("nessie-shadow-license-checks")
 }
@@ -137,6 +137,8 @@ tasks.named<Test>("test").configure {
 
 val mainClassName = "org.projectnessie.gc.tool.cli.CLI"
 
+val completionOutputDir = project.layout.buildDirectory.dir("generated/completion")
+
 val generateAutoComplete =
   tasks.register<JavaExec>("generateAutoComplete") {
     group = "build"
@@ -146,8 +148,7 @@ val generateAutoComplete =
 
     dependsOn(compileJava)
 
-    val completionScriptsDir =
-      project.layout.buildDirectory.dir("classes/java/main/META-INF/completion")
+    val completionScriptsDir = completionOutputDir.map { it.dir("META-INF/completion") }
 
     doFirst { completionScriptsDir.get().asFile.mkdirs() }
 
@@ -166,12 +167,9 @@ val generateAutoComplete =
     outputs.dir(completionScriptsDir)
   }
 
-// generateAutoComplete writes the bash/zsh completion script into the main resource output,
-// which is a bit ugly, but works. But the following tasks need a dependency to that task so that
-// Gradle can properly evaluate the dependencies.
-listOf("compileTestJava", "jandex", "jar", "shadowJar").forEach { t ->
-  tasks.named(t).configure { dependsOn(generateAutoComplete) }
-}
+// Register the bash/zsh completion script as an output of the main source set, so that the jars and
+// all consumers of the main classes (including other projects) depend on generateAutoComplete.
+sourceSets.main { output.dir(mapOf("builtBy" to generateAutoComplete), completionOutputDir) }
 
 val shadowJar = tasks.named<ShadowJar>("shadowJar")
 

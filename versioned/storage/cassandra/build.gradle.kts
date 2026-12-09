@@ -16,7 +16,7 @@
 
 import org.apache.tools.ant.taskdefs.condition.Os
 
-plugins { id("nessie-conventions-java17") }
+plugins { id("nessie-conventions-java21") }
 
 publishingHelper { mavenName = "Nessie - Storage - Apache Cassandra" }
 
