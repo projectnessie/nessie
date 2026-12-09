@@ -44,8 +44,13 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Gradle / Compile All Source
         run: |
@@ -70,8 +75,13 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Gradle / test
         run: |
@@ -108,8 +118,13 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Gradle / Test Quarkus Server
         run: |
@@ -162,8 +177,13 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Gradle / intTest
         run: |
@@ -217,8 +237,13 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Gradle / intTest versioned/stores
         run: |
@@ -264,8 +289,13 @@ jobs:
           # Need Java 17 in addition to the default Java 21
           additional-java-version: 17
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Gradle / intTest integrations
         run: |
@@ -300,8 +330,13 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Gradle / intTest Quarkus Server
         run: |
@@ -340,8 +375,13 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Gradle / intTest Admin Tool
         run: |
@@ -380,8 +420,13 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Gradle / intTest Quarkus Events
         run: |
@@ -501,8 +546,13 @@ jobs:
           echo "DOCKER_SERVER_ADMIN_IMAGE=${DOCKER_REGISTRY}:5000/nessie-server-admin-testing" >> ${GITHUB_ENV}
           echo "DOCKER_CLI_IMAGE=${DOCKER_REGISTRY}:5000/nessie-cli-testing" >> ${GITHUB_ENV}
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Docker images publishing
         run: |
