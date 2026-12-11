@@ -376,7 +376,7 @@ jobs:
       # update an existing version.
 
       - name: Create on SwaggerHub
-        uses: smartbear/swaggerhub-cli@f2a6502cf547258b2d4b8a040f3512acb8429797 # v0.16.1
+        uses: smartbear/swaggerhub-cli@2b791d7892bc0946cc60e2d428927ae8cda6555e # v0.16.2
         continue-on-error: true
         env:
           XDG_CONFIG_HOME: "/tmp"
@@ -386,7 +386,7 @@ jobs:
           args: api:create projectnessie/nessie -f ./nessie-openapi-${{ env.RELEASE_VERSION }}.yaml --visibility=public
 
       - name: Unpublish on SwaggerHub
-        uses: smartbear/swaggerhub-cli@f2a6502cf547258b2d4b8a040f3512acb8429797 # v0.16.1
+        uses: smartbear/swaggerhub-cli@2b791d7892bc0946cc60e2d428927ae8cda6555e # v0.16.2
         continue-on-error: true
         env:
           XDG_CONFIG_HOME: "/tmp"
@@ -396,7 +396,7 @@ jobs:
           args: api:unpublish projectnessie/nessie/${{ env.RELEASE_VERSION }}.yaml
 
       - name: Update SwaggerHub
-        uses: smartbear/swaggerhub-cli@f2a6502cf547258b2d4b8a040f3512acb8429797 # v0.16.1
+        uses: smartbear/swaggerhub-cli@2b791d7892bc0946cc60e2d428927ae8cda6555e # v0.16.2
         continue-on-error: true
         env:
           XDG_CONFIG_HOME: "/tmp"
