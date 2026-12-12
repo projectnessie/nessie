@@ -268,6 +268,34 @@ note the required manual actions for IntelliJ.
 
 Code coverage is measured using jacoco plus codecov.
 
+### AI-assisted contributions
+
+Using AI tools to write code, tests or documentation is fine. But a human must be the author of the
+pull request, understand the change, and stand behind it.
+
+We do not accept pull requests that are created, submitted or maintained by an AI agent without a
+human in the loop. In particular:
+
+* Do not use agents to pick open issues, generate fixes and open pull requests in bulk. Contribute
+  because you use Nessie or care about a specific problem, not to work through the issue backlog.
+* Review and understand every change yourself before opening a pull request. Pull requests that
+  state they have not been reviewed by a human will be closed.
+* Answer review comments yourself. Unattended, agent-generated replies to reviewers are not a
+  substitute for the author's own answers.
+* If you do not have write access to the repository, mention in the pull request description if AI
+  tools were used substantially, and which ones.
+* Before working on an existing issue, leave a comment on that issue. The issue may be stale,
+  already being worked on, or need a different approach.
+
+Maintainers may close pull requests that do not follow these rules without a detailed review.
+
+### Open pull request limit
+
+Review bandwidth is limited. Contributors without write access to the repository cannot have more
+than three open pull requests at a time, including draft pull requests. GitHub blocks opening new
+pull requests beyond that limit. Please close or finish existing pull requests before opening new
+ones.
+
 ### Submitting a pull request
 
 Upon submission of a pull request you will be asked to sign our contributor license agreement.
