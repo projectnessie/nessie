@@ -21,6 +21,7 @@ import org.projectnessie.versioned.storage.bigtabletests.BigTableBackendContaine
 import org.projectnessie.versioned.storage.cassandra2tests.CassandraBackendTestFactory;
 import org.projectnessie.versioned.storage.dynamodbtests2.DynamoDB2BackendTestFactory;
 import org.projectnessie.versioned.storage.jdbc2tests.MariaDBBackendTestFactory;
+import org.projectnessie.versioned.storage.jdbc2tests.MssqlBackendTestFactory;
 import org.projectnessie.versioned.storage.jdbc2tests.MySQLBackendTestFactory;
 import org.projectnessie.versioned.storage.jdbc2tests.PostgreSQLBackendTestFactory;
 import org.projectnessie.versioned.storage.mongodbtests2.MongoDB2BackendTestFactory;
@@ -120,6 +121,22 @@ public enum NessieServerAdminTestBackends {
           VersionStoreType.JDBC2.name(),
           "nessie.version.store.persist.jdbc.datasource",
           "mysql");
+    }
+  },
+
+  mssql {
+    @Override
+    BackendTestFactory backendFactory() {
+      return new MssqlBackendTestFactory();
+    }
+
+    @Override
+    Map<String, String> quarkusConfig() {
+      return Map.of(
+          "nessie.version.store.type",
+          VersionStoreType.JDBC2.name(),
+          "nessie.version.store.persist.jdbc.datasource",
+          "mssql");
     }
   },
   ;
