@@ -90,12 +90,6 @@ jobs:
         git config --global user.email "nessie-release-workflow-noreply@projectnessie.org"
         git config --global user.name "Nessie Release Workflow [bot]"
 
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
-      with:
-        cache-disabled: true
-        validate-wrappers: false
-
     - name: Determine release policy
       run: |
         if [[ "${RELEASE_FROM}" == main ]] ; then
