@@ -967,11 +967,13 @@ jobs:
             17
             21
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
         with:
-          cache-read-only: true
-          validate-wrappers: false
+          config-file: ${{ env.NESSIE_DIR }}/.github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Iceberg Nessie test
         run: ./gradlew :iceberg:iceberg-nessie:test --scan
