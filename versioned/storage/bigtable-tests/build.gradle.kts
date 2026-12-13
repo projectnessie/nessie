@@ -25,6 +25,7 @@ dependencies {
   implementation(project(":nessie-versioned-storage-common"))
   implementation(project(":nessie-versioned-storage-testextension"))
   implementation(project(":nessie-container-spec-helper"))
+  implementation(project(":nessie-floci-gcp-testcontainer"))
   compileOnly(project(":nessie-immutables-std"))
 
   implementation(libs.slf4j.api)
