@@ -16,23 +16,14 @@
 package org.projectnessie.versioned.storage.bigtabletests;
 
 import java.util.Optional;
-import org.projectnessie.nessie.testing.containerspec.ContainerSpecHelper;
 import org.projectnessie.nessie.testing.containerspec.ContainerStarter;
+import org.projectnessie.testing.floci.gcp.FlociGcpContainer;
 import org.projectnessie.versioned.storage.bigtable.BigTableBackendFactory;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.output.Slf4jLogConsumer;
-import org.testcontainers.utility.DockerImageName;
 
-/** Bigtable emulator via testcontainers. */
+/** Bigtable via the floci-gcp emulator in a testcontainer. */
 public class BigTableBackendContainerTestFactory extends AbstractBigTableBackendTestFactory {
 
-  private static final Logger LOGGER =
-      LoggerFactory.getLogger(BigTableBackendContainerTestFactory.class);
-  public static final int BIGTABLE_PORT = 8086;
-
-  private GenericContainer<?> container;
+  private FlociGcpContainer container;
   private String emulatorHost;
   private int emulatorPort;
 
@@ -42,44 +33,28 @@ public class BigTableBackendContainerTestFactory extends AbstractBigTableBackend
   }
 
   @Override
-  @SuppressWarnings("resource")
   public void start(Optional<String> containerNetworkId) {
     if (container != null) {
       throw new IllegalStateException("Already started");
     }
 
-    DockerImageName imageName =
-        ContainerSpecHelper.builder()
-            .name("google-cloud-sdk")
-            .containerClass(BigTableBackendContainerTestFactory.class)
-            .build()
-            .dockerImageName(null);
-
     container =
         ContainerStarter.startContainer(() -> {
-          GenericContainer<?> c =
-              new GenericContainer<>(imageName)
-                  .withLogConsumer(new Slf4jLogConsumer(LOGGER))
-                  .withExposedPorts(BIGTABLE_PORT)
-                  .withCommand(
-                      "gcloud",
-                      "beta",
-                      "emulators",
-                      "bigtable",
-                      "start",
-                      "--verbosity=info", // debug, info, warning, error, critical, none
-                      "--host-port=0.0.0.0:" + BIGTABLE_PORT);
+          FlociGcpContainer c = new FlociGcpContainer();
           containerNetworkId.ifPresent(c::withNetworkMode);
           return c;
         });
 
-    emulatorPort = containerNetworkId.isPresent() ? BIGTABLE_PORT : container.getFirstMappedPort();
+    emulatorPort =
+        containerNetworkId.isPresent()
+            ? FlociGcpContainer.PORT
+            : container.getMappedPort(FlociGcpContainer.PORT);
     emulatorHost =
         containerNetworkId.isPresent()
             ? container.getCurrentContainerInfo().getConfig().getHostName()
             : container.getHost();
 
-    projectId = "test-project";
+    projectId = container.projectId();
     instanceId = "test-instance";
   }
 
