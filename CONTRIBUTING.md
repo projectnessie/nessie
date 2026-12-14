@@ -288,6 +288,10 @@ human in the loop. In particular:
   tools were used substantially, and which ones.
 * Before working on an existing issue, leave a comment on that issue. The issue may be stale,
   already being worked on, or need a different approach.
+* Do not update open pull requests just to keep them current with `main`, whether by rebasing,
+  merging or force-pushing. Pull requests do not need to be up to date to be merged. Push only to
+  address review feedback, fix CI failures or merge conflicts, or when a maintainer asks. Every
+  push re-runs CI and notifies reviewers.
 
 Maintainers may close pull requests that do not follow these rules without a detailed review.
 Maintainers may also close technically correct pull requests when the problem is not worth the
