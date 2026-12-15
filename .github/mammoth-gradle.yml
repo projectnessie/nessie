@@ -15,7 +15,8 @@
 # Shared Mammoth Gradle cache settings for the cache steps in ci.yml and ci-quarkus-cr.yml.
 # See https://github.com/buildish-tooling/buildish-mammoth-cache
 cache-partitions:
-  # code-checks resolves the widest set of dependencies, so it writes Gradle's dependency metadata.
+  # code-checks resolves the widest set of dependencies (its 'resolveAllDependencies' step), so it
+  # writes Gradle's dependency metadata.
   - id: dependency-metadata
     writer: code-checks
 # The workers' deltas are only needed until the aggregator of the same run consumed them.
