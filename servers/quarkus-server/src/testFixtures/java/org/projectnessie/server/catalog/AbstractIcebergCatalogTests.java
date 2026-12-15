@@ -711,7 +711,7 @@ public abstract class AbstractIcebergCatalogTests extends CatalogTests<RESTCatal
         .startsWith(String.join("/", TABLE.namespace().levels()) + '/' + TABLE.name() + '_')
         .endsWith('/' + filename);
 
-    try (PositionOutputStream out = table.io().newOutputFile(dataLocation).create()) {
+    try (PositionOutputStream out = table.io().newOutputFile(dataLocation).createOrOverwrite()) {
       out.write("Hello World".getBytes(UTF_8));
     }
   }
@@ -751,7 +751,7 @@ public abstract class AbstractIcebergCatalogTests extends CatalogTests<RESTCatal
     String metadataLocation;
     try (FileIO io = temporaryFileIO(catalog, ops.io())) {
       metadataLocation = temporaryLocation() + "/my-metadata-" + UUID.randomUUID() + ".json";
-      try (OutputStream output = io.newOutputFile(metadataLocation).create()) {
+      try (OutputStream output = io.newOutputFile(metadataLocation).createOrOverwrite()) {
         output.write(TableMetadataParser.toJson(ops.current()).getBytes(StandardCharsets.UTF_8));
       }
     }
@@ -1106,7 +1106,7 @@ public abstract class AbstractIcebergCatalogTests extends CatalogTests<RESTCatal
 
     String compressedLocation = metadataLocation + ".gz";
     try (FileIO io = originalTable.io()) {
-      try (OutputStream os = io.newOutputFile(compressedLocation).create();
+      try (OutputStream os = io.newOutputFile(compressedLocation).createOrOverwrite();
           GZIPOutputStream gzos = new GZIPOutputStream(os)) {
         try (InputStream is = io.newInputFile(metadataLocation).newStream()) {
           ByteStreams.copy(is, gzos);
