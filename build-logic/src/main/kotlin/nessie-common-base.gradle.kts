@@ -16,6 +16,7 @@
 
 import com.diffplug.spotless.LineEnding
 import copiedcode.CopiedCodeCheckerPlugin
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins { id("com.diffplug.spotless") }
 
@@ -27,6 +28,29 @@ tasks.register("codeChecks").configure {
 }
 
 apply<CopiedCodeCheckerPlugin>()
+
+// Resolves the dependencies of all resolvable configurations. CI's Code Checks job runs this, as
+// it's the only job whose Gradle dependency metadata the Mammoth cache keeps: without it, the
+// dependencies only other jobs resolve (test runtime classpaths) are checked against the
+// repositories in every run.
+tasks.register("resolveAllDependencies").configure {
+  group = "build"
+  description = "Resolves the dependencies of all resolvable configurations"
+  val artifacts =
+    files(
+      configurations
+        .filter { it.isCanBeResolved }
+        .map { c ->
+          c.incoming
+            .artifactView {
+              isLenient = true
+              componentFilter { it is ModuleComponentIdentifier }
+            }
+            .files
+        },
+    )
+  doLast { logger.info("Resolved {} files", artifacts.files.size) }
+}
 
 //
 

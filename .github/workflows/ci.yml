@@ -96,6 +96,11 @@ jobs:
       - name: Gradle / Code checks
         run: ./gradlew codeChecks --continue --scan
 
+      # This job is the only one whose Gradle dependency metadata the Mammoth cache keeps (see
+      # .github/mammoth-gradle.yml), so it also resolves what only the test jobs need.
+      - name: Gradle / Resolve all dependencies
+        run: ./gradlew resolveAllDependencies --scan
+
       - name: Gradle / Assemble
         run: ./gradlew assemble --continue --scan
 
