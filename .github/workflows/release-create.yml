@@ -81,8 +81,8 @@ jobs:
         token: ${{ secrets.NESSIE_BUILDER }}
     - name: Setup Java, Gradle
       uses: ./.github/actions/dev-tool-java
-    - name: Setup Go
-      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+    - name: Setup helm-docs
+      uses: ./.github/actions/dev-tool-helm-docs
     ### END runner setup
 
     - name: Configure release-bot-user in git config
@@ -208,8 +208,7 @@ jobs:
 
     - name: Update helm/README.md
       run: |
-        go install github.com/norwoodj/helm-docs/cmd/helm-docs@latest
-        $(go env GOPATH)/bin/helm-docs --chart-search-root=helm
+        helm-docs --chart-search-root=helm
 
     # Record the release-version in git and add the git tag for the release.
     - name: Record ${{ env.RELEASE_VERSION }} release in git
