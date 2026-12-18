@@ -855,6 +855,14 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Setup helm-docs
+        uses: ./.github/actions/dev-tool-helm-docs
+
+      - name: Check helm/README.md is up to date
+        run: |
+          helm-docs --chart-search-root=helm
+          git diff --exit-code -- helm/
+
       - name: Run Helm unit tests
         run: |
           helm plugin install --verify=false https://github.com/helm-unittest/helm-unittest.git || true
