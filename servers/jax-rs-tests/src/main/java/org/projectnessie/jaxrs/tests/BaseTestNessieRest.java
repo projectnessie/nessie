@@ -110,6 +110,27 @@ public abstract class BaseTestNessieRest extends BaseTestNessieApi {
     return given().when().baseUri(RestAssured.baseURI).basePath("").contentType(ContentType.JSON);
   }
 
+  /**
+   * Whether the HTTP container rejects "ambiguous" request paths before routing. Quarkus 3.40.2.1
+   * (fixing CVE-2026-121844 / CVE-2026-121840) rejects requests whose path, after percent-decoding,
+   * contains a backslash, a NUL character, or a {@code .}/{@code ..} segment with HTTP 400, before
+   * authentication and authorization. Harnesses running on such a container override this to return
+   * {@code true}.
+   */
+  protected boolean ambiguousRequestPathsRejected() {
+    return false;
+  }
+
+  /**
+   * Whether the given content-key path representation would be rejected as an "ambiguous" request
+   * path, see {@link #ambiguousRequestPathsRejected()}. For the representations exercised here this
+   * reduces to a backslash or NUL character in the path; the escaped representation never contains
+   * either.
+   */
+  private static boolean ambiguousRequestPath(String keyPathRepresentation) {
+    return keyPathRepresentation.indexOf('\\') >= 0 || keyPathRepresentation.indexOf('\0') >= 0;
+  }
+
   private static Content withoutId(Content content) {
     if (content instanceof IcebergTable) {
       return IcebergTable.builder().from(content).id(null).build();
@@ -971,6 +992,19 @@ public abstract class BaseTestNessieRest extends BaseTestNessieApi {
 
     contents.forEach((key, expectedContent) -> {
       for (String keyRepresentation : List.of(key.toPathString(), key.toPathStringEscaped())) {
+
+        if (ambiguousRequestPathsRejected() && ambiguousRequestPath(keyRepresentation)) {
+          // The HTTP container rejects this representation as an ambiguous request path before it
+          // reaches Nessie, see ambiguousRequestPathsRejected().
+          soft.assertThatCode(() ->
+                  rest()
+                      .get("trees/{branch}/contents/{key}", branch.getName(), keyRepresentation)
+                      .then()
+                      .statusCode(400))
+              .describedAs("key %s - using ambiguous URI path %s", key, keyRepresentation)
+              .doesNotThrowAnyException();
+          continue;
+        }
 
         soft.assertThatCode(
                 () -> {

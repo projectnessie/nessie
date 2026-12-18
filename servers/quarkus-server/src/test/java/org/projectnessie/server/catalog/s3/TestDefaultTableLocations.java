@@ -45,6 +45,7 @@ import org.apache.iceberg.aws.s3.S3FileIO;
 import org.apache.iceberg.catalog.Namespace;
 import org.apache.iceberg.catalog.TableIdentifier;
 import org.apache.iceberg.rest.ResourcePaths;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -73,7 +74,6 @@ public class TestDefaultTableLocations {
             new String[] {"part/name", "part%2Fname"},
             new String[] {"/name", "%2Fname"},
             new String[] {"s3://example/path", "s3%3A%2F%2Fexample%2Fpath"},
-            new String[] {"part/../name", "part%2F..%2Fname"},
             new String[] {"..", "%2E."},
             new String[] {"part%2Fname", "part%252Fname"})
         .flatMap(element ->
@@ -251,6 +251,24 @@ public class TestDefaultTableLocations {
                   .doesNotContain("/unrelated/"));
       assertThat(response.storageCredentials())
           .anySatisfy(credential -> assertThat(credential.prefix()).isEqualTo(location));
+    }
+  }
+
+  /**
+   * A table name that decodes to a {@code ..} path segment (e.g. {@code part/../name}) or contains
+   * a backslash can no longer be addressed via the Iceberg REST API: Quarkus 3.40.2.1 (fixing
+   * CVE-2026-121844 / CVE-2026-121840) rejects such "ambiguous" request paths with HTTP 400 before
+   * routing. See also the {@code part/../name} case removed from {@link #tableLocations()}.
+   */
+  @Test
+  void rejectsAmbiguousTableName() {
+    String base = httpServer.getLocalBaseUri().resolve("/iceberg/v1/main/").toString();
+    // "part/../name" decodes to a ".." path segment, "a\b" contains a backslash.
+    for (String tableName : List.of("part/../name", "a\\b")) {
+      given()
+          .get(base + "namespaces/{namespace}/tables/{table}", "some_namespace", tableName)
+          .then()
+          .statusCode(400);
     }
   }
 

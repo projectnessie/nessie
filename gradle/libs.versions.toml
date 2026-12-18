@@ -25,7 +25,7 @@ opentelemetry = "1.69.0"
 opentelemetryAlpha = "1.31.0-alpha"
 picocli = "4.7.6"
 protobuf = "4.37.0"
-quarkus = "3.40.2"
+quarkus = "3.40.2.1"
 quarkusVault = "5.0.0"
 slf4j = "2.0.20"
 

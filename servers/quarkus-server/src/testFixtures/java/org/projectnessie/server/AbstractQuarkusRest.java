@@ -31,6 +31,13 @@ public abstract class AbstractQuarkusRest extends BaseTestNessieRest {
   @Inject public Instance<Persist> persist;
 
   @Override
+  protected boolean ambiguousRequestPathsRejected() {
+    // Quarkus (3.40.2.1+) rejects ambiguous request paths with HTTP 400 before routing, see
+    // BaseTestNessieRest.ambiguousRequestPathsRejected().
+    return true;
+  }
+
+  @Override
   @AfterEach
   public void tearDown() throws Exception {
     try {
