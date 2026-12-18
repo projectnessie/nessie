@@ -33,10 +33,14 @@ public abstract class AbstractJdbcPersistenceSpi extends AbstractPersistenceSpi 
   static DataSource dataSource;
 
   static void initDataSource(String jdbcUrl) throws Exception {
+    initDataSource(jdbcUrl, "test", "test");
+  }
+
+  static void initDataSource(String jdbcUrl, String username, String password) throws Exception {
     AgroalJdbcDataSourceProvider dsProvider =
         AgroalJdbcDataSourceProvider.builder()
             .jdbcUrl(jdbcUrl)
-            .usernamePasswordCredentials("test", "test")
+            .usernamePasswordCredentials(username, password)
             .poolMinSize(1)
             .poolMaxSize(1)
             .poolInitialSize(1)
