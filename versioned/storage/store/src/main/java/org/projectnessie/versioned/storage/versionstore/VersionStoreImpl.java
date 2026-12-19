@@ -599,8 +599,10 @@ public class VersionStoreImpl implements VersionStore {
             refInfo.commonAncestor(objIdToHash(commonAncestorId));
 
             if (opts.isComputeAheadBehind()) {
-              CommitObj commonAncestor = commitLogic.fetchCommit(commonAncestorId);
-              long commonAncestorSeq = commonAncestor.seq();
+              long commonAncestorSeq =
+                  EMPTY_OBJ_ID.equals(commonAncestorId)
+                      ? 0
+                      : commitLogic.fetchCommit(commonAncestorId).seq();
               refInfo.aheadBehind(
                   CommitsAheadBehind.of(
                       (int) (head.seq() - commonAncestorSeq),
