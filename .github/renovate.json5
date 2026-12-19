@@ -104,18 +104,6 @@
     // Specific rules
     //
 
-    // Gradle action - manual merge until https://blog.gradle.org/github-actions-for-gradle-v6 has been checked
-    {
-      matchManagers: [
-        'github-actions',
-      ],
-      automerge: false,
-      platformAutomerge: false,
-      matchPackageNames: [
-        'gradle/actions',
-      ],
-    },
-
     // SQL Server container EULA can change on image upgrades. Review the EULA before merge.
     {
       matchManagers: [
