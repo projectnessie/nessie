@@ -71,6 +71,23 @@ public interface TreeService {
       FetchOption fetchOption)
       throws NessieNotFoundException;
 
+  /**
+   * Fetches a reference at a commit reachable from the named reference. Existing implementations
+   * that do not resolve historical commits remain compatible and can override this method to
+   * provide revision lookup.
+   */
+  default Reference getReferenceByName(
+      @Valid @NotNull @Pattern(regexp = REF_NAME_REGEX, message = REF_NAME_MESSAGE) String refName,
+      @Nullable String hashOnRef,
+      FetchOption fetchOption)
+      throws NessieNotFoundException {
+    if (hashOnRef == null) {
+      return getReferenceByName(refName, fetchOption);
+    }
+    throw new IllegalArgumentException(
+        "Historical reference resolution is not supported by this TreeService implementation");
+  }
+
   ReferenceHistoryResponse getReferenceHistory(
       @Valid @NotNull @Pattern(regexp = REF_NAME_REGEX, message = REF_NAME_MESSAGE) String refName,
       Integer headCommitsToScan)
