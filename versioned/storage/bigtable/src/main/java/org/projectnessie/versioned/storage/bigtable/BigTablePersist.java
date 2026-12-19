@@ -378,6 +378,11 @@ public class BigTablePersist implements Persist {
               ImmutableMap.toImmutableMap(
                   Function.identity(), (ObjType type) -> copyFromUtf8(type.name())));
 
+  private static ByteString objTypeValue(ObjType type) {
+    ByteString value = OBJ_TYPE_VALUES.get(type);
+    return value != null ? value : copyFromUtf8(type.name());
+  }
+
   @Nonnull
   private ConditionalRowMutation mutationForStoreObj(
       @Nonnull Obj obj, boolean ignoreSoftSizeRestrictions) throws ObjTooLargeException {
@@ -656,13 +661,9 @@ public class BigTablePersist implements Persist {
 
   static <M extends MutationApi<M>> M objToMutation(
       Obj obj, long referenced, M mutation, byte[] serialized) {
-    ByteString objTypeValue = OBJ_TYPE_VALUES.get(obj.type());
-    if (objTypeValue == null) {
-      objTypeValue = copyFromUtf8(obj.type().name());
-    }
     mutation
         .setCell(FAMILY_OBJS, QUALIFIER_OBJS, CELL_TIMESTAMP, unsafeWrap(serialized))
-        .setCell(FAMILY_OBJS, QUALIFIER_OBJ_TYPE, CELL_TIMESTAMP, objTypeValue);
+        .setCell(FAMILY_OBJS, QUALIFIER_OBJ_TYPE, CELL_TIMESTAMP, objTypeValue(obj.type()));
     if (obj.referenced() != -1L) {
       // -1 is a sentinel for AbstractBasePersistTests.deleteWithReferenced()
       mutation.setCell(
@@ -704,33 +705,17 @@ public class BigTablePersist implements Persist {
           FILTERS.chain().filter(FILTERS.family().exactMatch(FAMILY_OBJS));
 
       if (!returnedObjTypes.isEmpty()) {
-        Filters.InterleaveFilter typeFilter = null;
-        boolean all = true;
-        for (ObjType type : ObjTypes.allObjTypes()) {
-          boolean match = returnedObjTypes.contains(type);
-          if (match) {
-            if (typeFilter == null) {
-              typeFilter = FILTERS.interleave();
-            }
-            typeFilter.filter(
-                FILTERS
-                    .chain()
-                    .filter(FILTERS.qualifier().exactMatch(QUALIFIER_OBJ_TYPE))
-                    .filter(FILTERS.value().exactMatch(OBJ_TYPE_VALUES.get(type))));
-          } else {
-            all = false;
-          }
+        // Match stored type names, including generic objects outside the local type registry.
+        Filters.InterleaveFilter typeFilter = FILTERS.interleave();
+        for (ObjType type : returnedObjTypes) {
+          typeFilter.filter(
+              FILTERS
+                  .chain()
+                  .filter(FILTERS.qualifier().exactMatch(QUALIFIER_OBJ_TYPE))
+                  .filter(FILTERS.value().exactMatch(objTypeValue(type))));
         }
-        if (typeFilter == null) {
-          throw new IllegalArgumentException("No object types matched the provided predicate");
-        }
-        if (!all) {
-          // Condition filters are generally not recommended because they are slower, but
-          // scanAllObjects is not meant to be particularly efficient. The fact that we are also
-          // limiting the query to a row prefix should alleviate the performance impact.
-          filterChain.filter(
-              FILTERS.condition(typeFilter).then(FILTERS.pass()).otherwise(FILTERS.block()));
-        }
+        filterChain.filter(
+            FILTERS.condition(typeFilter).then(FILTERS.pass()).otherwise(FILTERS.block()));
       }
 
       filterChain.filter(FILTERS.qualifier().regex(QUALIFIER_OBJS_OR_VERS));
