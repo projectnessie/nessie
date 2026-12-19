@@ -13,7 +13,7 @@ runs:
       shell: bash
       env:
         # renovate: datasource=go depName=github.com/norwoodj/helm-docs
-        HELM_DOCS_VERSION: v1.15.1
+        HELM_DOCS_VERSION: v1.16.1
       run: |
         go install github.com/norwoodj/helm-docs/cmd/helm-docs@${HELM_DOCS_VERSION}
         echo "$(go env GOPATH)/bin" >> ${GITHUB_PATH}
