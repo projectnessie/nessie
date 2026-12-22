@@ -21,6 +21,7 @@ for more info. Current Nessie Iceberg integration includes the following:
 - [Flink via Iceberg](flink.md)
 - [Hive via Iceberg](hive.md)
 - [Trino via Iceberg](trino.md)
+- [OLake via Iceberg](olake.md)
 
 ## Iceberg Extension Points
 

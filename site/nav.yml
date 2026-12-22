@@ -29,6 +29,7 @@ nav:
       - iceberg/flink.md
       - iceberg/hive.md
       - iceberg/trino.md
+      - iceberg/olake.md
       - iceberg/views.md
     - Spark:
       - guides/spark-s3.md
