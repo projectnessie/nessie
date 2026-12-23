@@ -12,19 +12,13 @@
   // Keep monorepo grouping when there are actually multiple updates,
   // but allow one-dependency PRs to use version-specific titles.
   groupSingleUpdates: false,
-  pip_requirements: {
-    managerFilePatterns: [
-      // default: (^|/)([\\w-]*)requirements\\.(txt|pip)$
-      '/(^|/)([\\w-]*)requirements.*\\.txt$/',
-    ],
-  },
   packageRules: [
     {
       matchManagers: [
         'maven',
         'gradle',
         'gradle-wrapper',
-        'pip_requirements',
+        'pep621',
         'pip_setup',
         'dockerfile',
         'devcontainer',
@@ -39,7 +33,7 @@
     // Schedule npm + pip on weekends
     {
       matchManagers: [
-        'pip_requirements',
+        'pep621',
         'pip_setup',
       ],
       extends: [
@@ -57,7 +51,7 @@
         'maven',
         'gradle',
         'gradle-wrapper',
-        'pip_requirements',
+        'pep621',
         'pip_setup',
         'dockerfile',
         'devcontainer',
@@ -77,7 +71,7 @@
         'maven',
         'gradle',
         'gradle-wrapper',
-        'pip_requirements',
+        'pep621',
         'pip_setup',
       ],
       matchUpdateTypes: [
@@ -177,7 +171,7 @@
         'maven',
         'gradle',
         'gradle-wrapper',
-        'pip_requirements',
+        'pep621',
         'pip_setup',
       ],
       matchUpdateTypes: [

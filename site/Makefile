@@ -14,3 +14,14 @@ build: # Clean and build the docs site locally.
 .PHONY: clean
 clean: # Clean the local docs site.
 	bin/clean.sh
+
+.PHONY: lint
+lint: # Check the Python sources with ruff and pyrefly.
+	uv run --locked ruff check
+	uv run --locked ruff format --check
+	uv run --locked pyrefly check
+
+.PHONY: format
+format: # Format the Python sources and apply the safe ruff fixes.
+	uv run --locked ruff check --fix
+	uv run --locked ruff format
