@@ -6,10 +6,6 @@ set -e
 
 clean
 
-if [[ -z ${CI} ]] ; then
-  virtual_env
-fi
-
 # shellcheck disable=SC2155
 export ICEBERG_VERSION="$(cat ../gradle/libs.versions.toml \
   | grep --extended-regexp 'iceberg[ ]*=[ ]*' \
