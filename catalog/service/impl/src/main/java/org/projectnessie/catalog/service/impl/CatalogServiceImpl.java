@@ -73,6 +73,7 @@ import org.projectnessie.catalog.files.api.ObjectIO;
 import org.projectnessie.catalog.formats.iceberg.IcebergSpec;
 import org.projectnessie.catalog.formats.iceberg.meta.IcebergJson;
 import org.projectnessie.catalog.formats.iceberg.meta.IcebergTableMetadata;
+import org.projectnessie.catalog.formats.iceberg.meta.IcebergTableProperties;
 import org.projectnessie.catalog.formats.iceberg.meta.IcebergViewMetadata;
 import org.projectnessie.catalog.formats.iceberg.nessie.IcebergTableMetadataUpdateState;
 import org.projectnessie.catalog.formats.iceberg.nessie.IcebergViewMetadataUpdateState;
@@ -765,6 +766,11 @@ public class CatalogServiceImpl implements CatalogService {
 
   private List<IcebergMetadataUpdate> pruneUpdates(
       Branch reference, IcebergCatalogOperation op, boolean update, ApiContext apiContext) {
+    op.updates().stream()
+        .filter(SetProperties.class::isInstance)
+        .map(SetProperties.class::cast)
+        .map(SetProperties::updates)
+        .forEach(IcebergTableProperties::rejectDeprecatedProperties);
     if (update) {
       return op.updates();
     }
