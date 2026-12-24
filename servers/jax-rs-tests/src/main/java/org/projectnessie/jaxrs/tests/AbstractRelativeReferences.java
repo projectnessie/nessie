@@ -128,6 +128,36 @@ public abstract class AbstractRelativeReferences {
     assertThat(metaForCommit("etl2*" + c5rounded)).isEqualTo(c5commit);
   }
 
+  @Test
+  @NessieApiVersions(versions = NessieApiVersion.V2)
+  public void getReferenceAtReachableCommit() {
+    assertThat(expectBranch(rest().get("trees/{ref}", "etl2@" + c3)))
+        .isEqualTo(Branch.of("etl2", c3));
+    assertThat(expectBranch(rest().get("trees/{ref}", "etl2@" + c5 + "~2")))
+        .isEqualTo(Branch.of("etl2", c3));
+    assertThat(expectTag(rest().get("trees/{ref}", "tag1~1"))).isEqualTo(Tag.of("tag1", c3));
+    assertThat(expectTag(rest().get("trees/{ref}", "tag1@" + c5 + "~1")))
+        .isEqualTo(Tag.of("tag1", c4));
+
+    Instant timestamp = requireNonNull(metaForCommit("etl2@" + c5).getCommitTime());
+    assertThat(expectBranch(rest().get("trees/{ref}", "etl2*" + timestamp)))
+        .isEqualTo(Branch.of("etl2", c5));
+
+    assertThat(expectBranch(rest().queryParam("fetch", "ALL").get("trees/{ref}", "etl2@" + c3)))
+        .isEqualTo(Branch.of("etl2", c3));
+    assertThat(
+            expectBranch(rest().queryParam("fetch", "ALL").get("trees/{ref}", "etl2@" + c5))
+                .getMetadata())
+        .isNotNull();
+  }
+
+  @Test
+  @NessieApiVersions(versions = NessieApiVersion.V2)
+  public void getReferenceRejectsCommitOutsideReference() {
+    rest().get("trees/{ref}", "tag1@" + c5).then().statusCode(404);
+    rest().get("trees/{ref}", "base@" + c5 + "~1").then().statusCode(404);
+  }
+
   /**
    * Can create a reference from a branch + unambiguous target hash. Expect a 200 response with the
    * created reference.

@@ -107,7 +107,10 @@ public interface TreeApi {
       @Valid @jakarta.validation.Valid @Nullable @jakarta.annotation.Nullable Reference sourceRef)
       throws NessieNotFoundException, NessieConflictException;
 
-  /** Get details of a particular ref, if it exists. */
+  /**
+   * Get details of a branch or tag, optionally at an absolute or relative commit on that reference.
+   * Metadata describing the head is returned only for the head.
+   */
   SingleReferenceResponse getReferenceByName(
       @Valid @jakarta.validation.Valid @NotNull @jakarta.validation.constraints.NotNull
           GetReferenceParams params)

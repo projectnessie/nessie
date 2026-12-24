@@ -248,12 +248,30 @@ public class TreeApiImpl extends BaseApiImpl implements TreeService {
   @Override
   public Reference getReferenceByName(String refName, FetchOption fetchOption)
       throws NessieNotFoundException {
+    return getReferenceByName(refName, null, fetchOption);
+  }
+
+  @Override
+  public Reference getReferenceByName(
+      String refName, @Nullable String hashOnRef, FetchOption fetchOption)
+      throws NessieNotFoundException {
     try {
       boolean fetchAll = FetchOption.isFetchAll(fetchOption);
-      Reference ref =
-          makeReference(getStore().getNamedRef(refName, getGetNamedRefsParams(fetchAll)), fetchAll);
-      startAccessCheck().canViewReference(RefUtil.toNamedRef(ref)).checkAndThrow();
-      return ref;
+      ReferenceInfo<CommitMeta> ref =
+          getStore().getNamedRef(refName, getGetNamedRefsParams(fetchAll));
+      NamedRef namedRef = ref.getNamedRef();
+      startAccessCheck().canViewReference(namedRef).checkAndThrow();
+      if (hashOnRef == null) {
+        return makeReference(ref, fetchAll);
+      }
+      Hash hash =
+          getHashResolver()
+              .resolveHashOnRef(namedRef, ref.getHash(), hashOnRef, HashValidator.DEFAULT)
+              .getHash();
+      getStore().hashOnReference(namedRef, Optional.of(hash), emptyList());
+      return hash.equals(ref.getHash())
+          ? makeReference(ref, fetchAll)
+          : RefUtil.toReference(namedRef, hash);
     } catch (ReferenceNotFoundException e) {
       throw new NessieReferenceNotFoundException(e.getMessage(), e);
     }
