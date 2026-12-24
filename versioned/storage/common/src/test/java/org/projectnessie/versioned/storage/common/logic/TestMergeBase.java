@@ -64,6 +64,19 @@ public class TestMergeBase {
   }
 
   @Test
+  void emptySourceHasEmptyMergeBase() {
+    CommitObj target = repo.add(repo.initialCommit());
+    soft.assertThat(
+            MergeBase.builder()
+                .loadCommit(repo::loadCommit)
+                .targetCommitId(target.id())
+                .fromCommitId(EMPTY_OBJ_ID)
+                .build()
+                .identifyMergeBase())
+        .isEqualTo(EMPTY_OBJ_ID);
+  }
+
+  @Test
   void sameCommits() {
     CommitObj a = repo.add(repo.initialCommit());
     soft.assertThat(
