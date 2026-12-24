@@ -22,4 +22,7 @@ import org.projectnessie.versioned.storage.common.persist.ObjId;
 public interface CommitOpHandler {
 
   void nonConflicting(StoreKey storeKey, ObjId valueId);
+
+  /** Reports an action that cannot be written because its rename partner was omitted. */
+  default void omittedRenamePartner(StoreKey key) {}
 }
