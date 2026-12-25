@@ -40,6 +40,7 @@ final class MultiTableUpdate {
   private final TreeService treeService;
   private final ImmutableOperations.Builder operations;
   private final List<SingleTableUpdate> tableUpdates = new ArrayList<>();
+  private final List<SingleTableUpdate> results = new ArrayList<>();
   private final List<String> storedLocations = new ArrayList<>();
   private Map<ContentKey, String> addedContentsMap;
   private Branch targetBranch;
@@ -105,6 +106,12 @@ final class MultiTableUpdate {
     }
   }
 
+  List<SingleTableUpdate> results() {
+    synchronized (this) {
+      return results;
+    }
+  }
+
   List<String> storedLocations() {
     synchronized (this) {
       return storedLocations;
@@ -115,8 +122,19 @@ final class MultiTableUpdate {
     checkState(!committed, "Already committed");
     synchronized (this) {
       tableUpdates.add(singleTableUpdate);
+      results.add(singleTableUpdate);
       operations.addOperations(Operation.Put.of(key, singleTableUpdate.content));
     }
+  }
+
+  synchronized SingleTableUpdate addUnchanged(
+      ContentKey key, NessieEntitySnapshot<?> snapshot, Content content) {
+    checkState(!committed, "Already committed");
+    // Return the existing snapshot and guard its key against concurrent changes in mixed commits.
+    SingleTableUpdate result = new SingleTableUpdate(snapshot, content, key, Set.of());
+    results.add(result);
+    operations.addOperations(Operation.Unchanged.of(key));
+    return result;
   }
 
   void addStoredLocation(String location) {

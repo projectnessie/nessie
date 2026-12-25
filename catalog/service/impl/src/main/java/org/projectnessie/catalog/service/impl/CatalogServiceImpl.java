@@ -84,6 +84,8 @@ import org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate.SetP
 import org.projectnessie.catalog.formats.iceberg.rest.IcebergUpdateRequirement.AssertCreate;
 import org.projectnessie.catalog.model.id.NessieId;
 import org.projectnessie.catalog.model.ops.CatalogOperation;
+import org.projectnessie.catalog.model.snapshot.ImmutableNessieTableSnapshot;
+import org.projectnessie.catalog.model.snapshot.ImmutableNessieViewSnapshot;
 import org.projectnessie.catalog.model.snapshot.NessieEntitySnapshot;
 import org.projectnessie.catalog.model.snapshot.NessieTableSnapshot;
 import org.projectnessie.catalog.model.snapshot.NessieViewSnapshot;
@@ -590,7 +592,7 @@ public class CatalogServiceImpl implements CatalogService {
     return commit(reference, commit, commitMetaBuilder, apiRequest, apiContext)
         // Finally, transform each MultiTableUpdate.SingleTableUpdate to a SnapshotResponse
         .thenApply(updates ->
-            updates.tableUpdates().stream()
+            updates.results().stream()
                 .map(singleTableUpdate ->
                     snapshotResponse(
                         singleTableUpdate.key,
@@ -667,27 +669,35 @@ public class CatalogServiceImpl implements CatalogService {
                       nessieSnapshot, op.getKey(), content != null)
                   .checkRequirements(icebergOp.requirements())
                   .applyUpdates(pruneUpdates(reference, icebergOp, content != null, apiContext));
-              // TODO handle the case when nothing changed -> do not update
-              //  e.g. when adding a schema/spec/order that already exists
             })
-            .thenApply(updateState -> {
-              NessieTableSnapshot nessieSnapshot = updateState.snapshot();
-              String metadataJsonLocation =
-                  icebergMetadataJsonLocation(nessieSnapshot.icebergLocation());
-              IcebergTableMetadata icebergMetadata =
-                  storeTableSnapshot(metadataJsonLocation, nessieSnapshot, multiTableUpdate);
-              Content updated =
-                  icebergMetadataToContent(metadataJsonLocation, icebergMetadata, contentId);
+            .thenCombine(
+                snapshotStage,
+                (updateState, original) -> {
+                  NessieTableSnapshot nessieSnapshot = updateState.snapshot();
+                  // Applying updates advances the timestamp even when the metadata is unchanged.
+                  if (content != null
+                      && ImmutableNessieTableSnapshot.copyOf(nessieSnapshot)
+                          .withLastUpdatedTimestamp(original.lastUpdatedTimestamp())
+                          .equals(original)) {
+                    return multiTableUpdate.addUnchanged(op.getKey(), original, content);
+                  }
 
-              ObjId snapshotId = snapshotObjIdForContent(updated);
-              nessieSnapshot = nessieSnapshot.withId(objIdToNessieId(snapshotId));
+                  String metadataJsonLocation =
+                      icebergMetadataJsonLocation(nessieSnapshot.icebergLocation());
+                  IcebergTableMetadata icebergMetadata =
+                      storeTableSnapshot(metadataJsonLocation, nessieSnapshot, multiTableUpdate);
+                  Content updated =
+                      icebergMetadataToContent(metadataJsonLocation, icebergMetadata, contentId);
 
-              SingleTableUpdate singleTableUpdate =
-                  new SingleTableUpdate(
-                      nessieSnapshot, updated, icebergOp.getKey(), updateState.catalogOps());
-              multiTableUpdate.addUpdate(op.getKey(), singleTableUpdate);
-              return singleTableUpdate;
-            });
+                  ObjId snapshotId = snapshotObjIdForContent(updated);
+                  nessieSnapshot = nessieSnapshot.withId(objIdToNessieId(snapshotId));
+
+                  SingleTableUpdate singleTableUpdate =
+                      new SingleTableUpdate(
+                          nessieSnapshot, updated, icebergOp.getKey(), updateState.catalogOps());
+                  multiTableUpdate.addUpdate(op.getKey(), singleTableUpdate);
+                  return singleTableUpdate;
+                });
 
     // Form a chain of stages that complete sequentially and populate the commit builder.
     commitBuilderStage =
@@ -735,26 +745,34 @@ public class CatalogServiceImpl implements CatalogService {
                       nessieSnapshot, op.getKey(), content != null)
                   .checkRequirements(icebergOp.requirements())
                   .applyUpdates(pruneUpdates(reference, icebergOp, content != null, apiContext));
-              // TODO handle the case when nothing changed -> do not update
-              //  e.g. when adding a schema/spec/order that already exists
             })
-            .thenApply(updateState -> {
-              NessieViewSnapshot nessieSnapshot = updateState.snapshot();
-              String metadataJsonLocation =
-                  icebergMetadataJsonLocation(nessieSnapshot.icebergLocation());
-              IcebergViewMetadata icebergMetadata =
-                  storeViewSnapshot(metadataJsonLocation, nessieSnapshot, multiTableUpdate);
-              Content updated =
-                  icebergMetadataToContent(metadataJsonLocation, icebergMetadata, contentId);
-              ObjId snapshotId = snapshotObjIdForContent(updated);
-              nessieSnapshot = nessieSnapshot.withId(objIdToNessieId(snapshotId));
+            .thenCombine(
+                snapshotStage,
+                (updateState, original) -> {
+                  NessieViewSnapshot nessieSnapshot = updateState.snapshot();
+                  // Applying updates advances the timestamp even when the metadata is unchanged.
+                  if (content != null
+                      && ImmutableNessieViewSnapshot.copyOf(nessieSnapshot)
+                          .withLastUpdatedTimestamp(original.lastUpdatedTimestamp())
+                          .equals(original)) {
+                    return multiTableUpdate.addUnchanged(op.getKey(), original, content);
+                  }
 
-              SingleTableUpdate singleTableUpdate =
-                  new SingleTableUpdate(
-                      nessieSnapshot, updated, icebergOp.getKey(), updateState.catalogOps());
-              multiTableUpdate.addUpdate(op.getKey(), singleTableUpdate);
-              return singleTableUpdate;
-            });
+                  String metadataJsonLocation =
+                      icebergMetadataJsonLocation(nessieSnapshot.icebergLocation());
+                  IcebergViewMetadata icebergMetadata =
+                      storeViewSnapshot(metadataJsonLocation, nessieSnapshot, multiTableUpdate);
+                  Content updated =
+                      icebergMetadataToContent(metadataJsonLocation, icebergMetadata, contentId);
+                  ObjId snapshotId = snapshotObjIdForContent(updated);
+                  nessieSnapshot = nessieSnapshot.withId(objIdToNessieId(snapshotId));
+
+                  SingleTableUpdate singleTableUpdate =
+                      new SingleTableUpdate(
+                          nessieSnapshot, updated, icebergOp.getKey(), updateState.catalogOps());
+                  multiTableUpdate.addUpdate(op.getKey(), singleTableUpdate);
+                  return singleTableUpdate;
+                });
 
     // Form a chain of stages that complete sequentially and populate the commit builder.
     commitBuilderStage =
