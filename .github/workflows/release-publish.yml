@@ -73,11 +73,13 @@ jobs:
       # uses the input `releaseTag` as the input tag name.
       - name: Get release version
         id: get_version
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.releaseTag }}
         run: |
-          if [[ "${{ github.event_name }}" == "push" ]] ; then
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]] ; then
             V="${GITHUB_REF/refs\/tags\/}"
           else
-            V="${{ github.event.inputs.releaseTag }}"
+            V="${RELEASE_TAG}"
           fi
           # check if tag matches patterns like nessie-0.5, nessie-0.10.4.3-alpha1, etc
           if [[ ${V} =~ ^nessie-[0-9]+[.][0-9.]*[0-9](-[a-zA-Z0-9]+)?$ ]]; then
