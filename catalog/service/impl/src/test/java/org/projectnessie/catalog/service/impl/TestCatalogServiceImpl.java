@@ -22,11 +22,19 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.projectnessie.api.v2.params.ParsedReference.parsedReference;
 import static org.projectnessie.catalog.formats.iceberg.meta.IcebergTableMetadata.STAGED_PROPERTY;
 import static org.projectnessie.catalog.formats.iceberg.nessie.CatalogOps.CATALOG_UPDATE_MULTIPLE;
+import static org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate.AddSchema.addSchema;
+import static org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate.AddViewVersion.addViewVersion;
+import static org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate.AssignUUID.assignUUID;
+import static org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate.SetCurrentSchema.setCurrentSchema;
+import static org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate.SetCurrentViewVersion.setCurrentViewVersion;
 import static org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate.SetDefaultSortOrder.setDefaultSortOrder;
 import static org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate.SetProperties.setProperties;
+import static org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate.UpgradeFormatVersion.upgradeFormatVersion;
+import static org.projectnessie.catalog.formats.iceberg.rest.IcebergUpdateRequirement.AssertCreate.assertTableDoesNotExist;
 import static org.projectnessie.catalog.service.api.SnapshotReqParams.forSnapshotHttpReq;
 import static org.projectnessie.model.CommitMeta.fromMessage;
 import static org.projectnessie.model.Content.Type.ICEBERG_TABLE;
+import static org.projectnessie.model.Content.Type.ICEBERG_VIEW;
 import static org.projectnessie.services.authz.ApiContext.apiContext;
 import static org.projectnessie.services.authz.Check.CheckType.COMMIT_CHANGE_AGAINST_REFERENCE;
 import static org.projectnessie.services.authz.Check.CheckType.READ_ENTITY_VALUE;
@@ -52,11 +60,14 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.projectnessie.api.v2.params.ParsedReference;
+import org.projectnessie.catalog.formats.iceberg.fixtures.IcebergFixtures;
 import org.projectnessie.catalog.formats.iceberg.meta.IcebergJson;
+import org.projectnessie.catalog.formats.iceberg.meta.IcebergSchema;
 import org.projectnessie.catalog.formats.iceberg.meta.IcebergTableMetadata;
 import org.projectnessie.catalog.formats.iceberg.nessie.NessieModelIceberg;
 import org.projectnessie.catalog.formats.iceberg.rest.IcebergCatalogOperation;
 import org.projectnessie.catalog.formats.iceberg.rest.IcebergMetadataUpdate;
+import org.projectnessie.catalog.formats.iceberg.rest.ImmutableAssertCurrentSchemaId;
 import org.projectnessie.catalog.formats.iceberg.rest.ImmutableSetLocation;
 import org.projectnessie.catalog.model.snapshot.NessieTableSnapshot;
 import org.projectnessie.catalog.service.api.CatalogCommit;
@@ -331,6 +342,147 @@ public class TestCatalogServiceImpl extends AbstractCatalogService {
 
     Reference afterCommit = api.getReference().refName("main").get();
     soft.assertThat(afterCommit).isEqualTo(main);
+  }
+
+  private List<SnapshotResponse> commitUpdates(
+      ParsedReference ref, IcebergCatalogOperation... operations) throws Exception {
+    return catalogService
+        .commit(
+            ref,
+            CatalogCommit.builder().addOperations(operations).build(),
+            forSnapshotHttpReq(ref, "ICEBERG", null),
+            CommitMeta::fromMessage,
+            CATALOG_UPDATE_MULTIPLE.name(),
+            apiContext("Iceberg", 1))
+        .toCompletableFuture()
+        .get()
+        .toList();
+  }
+
+  @Test
+  public void reusingCurrentSchemaDoesNotCommit() throws Exception {
+    ContentKey key = ContentKey.of("mytable");
+    ParsedReference ref = commitSingle(api.getDefaultBranch(), key, API_WRITE);
+    Content before = api.getContent().key(key).get().get(key);
+    IcebergCatalogOperation reuseSchema =
+        IcebergCatalogOperation.builder()
+            .key(key)
+            .type(ICEBERG_TABLE)
+            .addUpdates(
+                addSchema(IcebergSchema.builder().schemaId(-1).build()), setCurrentSchema(-1))
+            .build();
+
+    var responses = commitUpdates(ref, reuseSchema);
+
+    soft.assertThat(responses).extracting(SnapshotResponse::content).containsExactly(before);
+    soft.assertThat(api.getDefaultBranch().getHash()).isEqualTo(ref.hashWithRelativeSpec());
+    soft.assertThat(heapStorageBucket.objects()).hasSize(1);
+  }
+
+  @Test
+  public void unchangedViewPropertiesDoNotCommit() throws Exception {
+    ContentKey key = ContentKey.of("myview");
+    var view = IcebergFixtures.viewMetadataSimple().formatVersion(1).build();
+    var properties = setProperties(view.properties());
+    var create =
+        IcebergCatalogOperation.builder()
+            .key(key)
+            .type(ICEBERG_VIEW)
+            .addRequirement(assertTableDoesNotExist())
+            .addUpdates(
+                assignUUID(view.viewUuid()),
+                upgradeFormatVersion(view.formatVersion()),
+                addSchema(view.schemas().get(0)),
+                setCurrentSchema(-1),
+                addViewVersion(view.currentVersion().withSchemaId(-1)),
+                setCurrentViewVersion(-1),
+                properties)
+            .build();
+    commitUpdates(parsedReference("main", null, Reference.ReferenceType.BRANCH), create);
+    Content original = api.getContent().key(key).get().get(key);
+    Branch before = api.getDefaultBranch();
+    var update =
+        IcebergCatalogOperation.builder().key(key).type(ICEBERG_VIEW).addUpdate(properties).build();
+
+    var responses =
+        commitUpdates(
+            parsedReference("main", before.getHash(), Reference.ReferenceType.BRANCH), update);
+
+    soft.assertThat(responses).extracting(SnapshotResponse::content).containsExactly(original);
+    soft.assertThat(api.getDefaultBranch()).isEqualTo(before);
+    soft.assertThat(heapStorageBucket.objects()).hasSize(1);
+  }
+
+  @Test
+  public void noOpStillChecksRequirements() throws Exception {
+    ContentKey key = ContentKey.of("mytable");
+    ParsedReference ref = commitSingle(api.getDefaultBranch(), key, API_WRITE);
+    var update =
+        IcebergCatalogOperation.builder()
+            .key(key)
+            .type(ICEBERG_TABLE)
+            .addRequirement(ImmutableAssertCurrentSchemaId.of(123))
+            .build();
+
+    soft.assertThatThrownBy(() -> commitUpdates(ref, update))
+        .hasRootCauseInstanceOf(NessieReferenceConflictException.class)
+        .hasStackTraceContaining("Requirement failed: current schema changed");
+    soft.assertThat(api.getDefaultBranch().getHash()).isEqualTo(ref.hashWithRelativeSpec());
+    soft.assertThat(heapStorageBucket.objects()).hasSize(1);
+  }
+
+  @Test
+  public void mixedCommitWritesOnlyChangedTables() throws Exception {
+    ContentKey unchanged = ContentKey.of("unchanged");
+    ContentKey changed = ContentKey.of("changed");
+    ParsedReference ref = commitMultiple(api.getDefaultBranch(), API_WRITE, unchanged, changed);
+    var before = api.getContent().key(unchanged).key(changed).get();
+    var noOp = IcebergCatalogOperation.builder().key(unchanged).type(ICEBERG_TABLE).build();
+    var update =
+        IcebergCatalogOperation.builder()
+            .key(changed)
+            .type(ICEBERG_TABLE)
+            .addUpdate(setProperties(Map.of("name", "new")))
+            .build();
+
+    var responses = commitUpdates(ref, noOp, update);
+
+    Branch head = api.getDefaultBranch();
+    var after = api.getContent().key(unchanged).key(changed).get();
+    soft.assertThat(head.getHash()).isNotEqualTo(ref.hashWithRelativeSpec());
+    soft.assertThat(after.get(unchanged)).isEqualTo(before.get(unchanged));
+    soft.assertThat(after.get(changed)).isNotEqualTo(before.get(changed));
+    soft.assertThat(responses)
+        .filteredOn(response -> response.contentKey().equals(changed))
+        .singleElement()
+        .satisfies(response ->
+            soft.assertThat(response.nessieSnapshot().properties()).containsEntry("name", "new"));
+    soft.assertThat(heapStorageBucket.objects()).hasSize(3);
+    soft.assertThat(responses)
+        .extracting(SnapshotResponse::content)
+        .containsExactlyInAnyOrderElementsOf(after.values());
+    soft.assertThat(responses).extracting(SnapshotResponse::effectiveReference).containsOnly(head);
+  }
+
+  @Test
+  public void mixedCommitChecksUnchangedTableForConflicts() throws Exception {
+    ContentKey first = ContentKey.of("first");
+    ContentKey second = ContentKey.of("second");
+    ParsedReference ref = commitMultiple(api.getDefaultBranch(), API_WRITE, first, second);
+    var change = setProperties(Map.of("name", "new"));
+    commitUpdates(
+        ref,
+        IcebergCatalogOperation.builder().key(first).type(ICEBERG_TABLE).addUpdate(change).build());
+    Branch head = api.getDefaultBranch();
+
+    var noOp = IcebergCatalogOperation.builder().key(first).type(ICEBERG_TABLE).build();
+    var update =
+        IcebergCatalogOperation.builder().key(second).type(ICEBERG_TABLE).addUpdate(change).build();
+    soft.assertThatThrownBy(() -> commitUpdates(ref, noOp, update))
+        .cause()
+        .hasCauseInstanceOf(NessieReferenceConflictException.class);
+    soft.assertThat(api.getDefaultBranch()).isEqualTo(head);
+    soft.assertThat(heapStorageBucket.objects()).hasSize(3);
   }
 
   /** Verifies that a single table create catalog-commit passes. */
