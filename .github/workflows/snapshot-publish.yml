@@ -10,6 +10,10 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
+# Jobs that need more than this must declare it explicitly.
+permissions:
+  contents: read
+
 jobs:
   publish-to-maven:
     name: Publish to Maven Central
@@ -55,6 +59,9 @@ jobs:
     env:
       SPARK_LOCAL_IP: localhost
     if: github.repository == 'projectnessie/nessie'
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

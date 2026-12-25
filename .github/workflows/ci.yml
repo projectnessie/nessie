@@ -53,6 +53,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Jobs that need more than this must declare it explicitly.
+permissions:
+  contents: read
+
 jobs:
   code-checks:
     name: CI Code Checks et al
@@ -473,6 +477,10 @@ jobs:
       # with label and globs (at the end of the script).
       docker: ${{ steps.determine.outputs.docker }}
       nesqueit: ${{ steps.determine.outputs.nesqueit }}
+    permissions:
+      contents: read
+      # to list the files changed by a pull request
+      pull-requests: read
     steps:
       - name: install minimatch
         shell: bash

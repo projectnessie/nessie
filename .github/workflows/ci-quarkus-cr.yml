@@ -32,6 +32,10 @@ on:
         description: 'Quarkus version to test against, for example 3.30.0.CR1'
         required: true
 
+# Jobs that need more than this must declare it explicitly.
+permissions:
+  contents: read
+
 jobs:
   code-checks:
     name: Quarkus CR - Compilation

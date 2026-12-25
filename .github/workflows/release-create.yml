@@ -58,6 +58,10 @@ on:
         type: string
         default: "minor"
 
+# Jobs that need more than this must declare it explicitly.
+permissions:
+  contents: read
+
 jobs:
   create-release:
     name: Create release
@@ -67,8 +71,6 @@ jobs:
     env:
       RELEASE_FROM: ${{ github.event.inputs.releaseFromBranch || 'main' }}
       BUMP_TYPE: ${{ github.event.inputs.bumpType }}
-    permissions:
-      contents: write
 
     steps:
 
