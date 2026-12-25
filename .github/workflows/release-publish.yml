@@ -49,6 +49,10 @@ on:
         description: 'Release tag name to re-release'
         required: true
 
+# Jobs that need more than this must declare it explicitly.
+permissions:
+  contents: read
+
 jobs:
   prepare:
     name: Prepare
@@ -185,6 +189,9 @@ jobs:
     name: Publish images
     runs-on: ubuntu-26.04
     environment: release
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 60
     needs:
       - prepare
@@ -410,6 +417,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     environment: release
+    permissions:
+      contents: write
     needs:
       - prepare
       - publish-maven-central
