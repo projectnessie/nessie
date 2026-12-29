@@ -2,6 +2,59 @@
 
 **See [Nessie Server upgrade notes](server-upgrade.md) for supported upgrade paths.**
 
+## 0.110.2 Release (December 18, 2026)
+
+See [Release information on GitHub](https://github.com/projectnessie/nessie/releases/tag/nessie-0.110.2).
+
+### Breaking changes
+
+- Java 21 is now required for all Nessie artifacts except the client-facing ones (`nessie-client`,
+  `nessie-model` and `nessie-client-testextension`) and the test extensions that run an in-memory
+  Nessie server (`nessie-jaxrs-testextension`, `nessie-versioned-storage-testextension` and
+  `nessie-versioned-storage-inmemory-tests`, including their dependencies), which still support
+  Java 17. Java 21 is also required for the Nessie CLI and GC tool jars.
+
+### Changes
+
+- Spark SQL extensions now bundle Nessie client 0.108.8, the version that Iceberg 1.12.0 uses.
+
+### Fixes
+
+- GC: `--cutoff` reference name patterns containing a top-level alternation now match whole
+  reference names. Previously `dev|qa` also matched references starting with `dev` or ending with
+  `qa`, for example `devops`, which then got that cutoff policy instead of the default one. Review
+  such patterns before upgrading: references that relied on the partial match now use the default
+  cutoff policy.
+- The Spark SQL extensions for Spark 4.0 and 4.1 now support SQL functions. Before this fix,
+  `CREATE FUNCTION ... RETURN` and calls to stored SQL functions failed with `AbstractMethodError`.
+  On Spark 4.1, query parameters of `SparkSession.sql` now reach Spark's parser.
+
+### Commits
+* Pin helm-docs and Go used for Helm README generation (#13509)
+* Match anonymous paths against the normalized request path (#13508)
+* CI: cache the dependency metadata of all jobs (#13481)
+* Add contribution rules for AI-assisted and agent-driven pull requests (#13477)
+* CI: use the Mammoth Gradle cache instead of the incremental build-cache actions (#13453)
+* CI: Remove the `free-disk-space` action (#13443)
+* CI: Ignore `generated-docs/` during site-build (#13442)
+* CI: Speed up the `docker-testing` job (#13444)
+* Keep the in-memory Nessie test extensions compatible with Java 17 (#13445)
+* Update nessie-ui to 0.67.0 (#13441)
+* Fix flaky TestCleanup.mustRestartWithBiggerFilterThrown (#13434)
+* Use the non-deprecated Quarkus package and log properties (#13431)
+* Build all non-client modules for Java 21 (#13430)
+* Spark: add a Nessie parser per Spark version (#13433)
+* GC: match --cutoff reference name patterns against the whole name (#13270)
+* Preserve the full relative reference chain in REST API v2 (#13367)
+* Preserve the new content type in replacement commits (#13375)
+* Spark: delegate non-Nessie SQL to the wrapped parser once (#13423)
+* fix: advance the source parent after a redundant transplant commit (#13364)
+* Use the GitHub token for the site build's Iceberg release lookup (#13427)
+* Drop the incompatible tables after the JDBC backend factory tests (#13424)
+* Spark: bundle Nessie client 0.108.8 to match Iceberg 1.12.0 (#13422)
+* Do not use Maven Central for Gradle plugins (#13411)
+* Verify test containers are running after start and retry if not (#13409)
+
 ## 0.110.1 Release (November 21, 2026)
 
 See [Release information on GitHub](https://github.com/projectnessie/nessie/releases/tag/nessie-0.110.1).

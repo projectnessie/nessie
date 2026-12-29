@@ -171,7 +171,7 @@ public abstract class AbstractAssumeRoleIceberg {
         .startsWith(namespace + '/' + tableId.name() + '_')
         .endsWith('/' + filename);
 
-    try (PositionOutputStream out = table.io().newOutputFile(dataLocation).create()) {
+    try (PositionOutputStream out = table.io().newOutputFile(dataLocation).createOrOverwrite()) {
       out.write("Hello World".getBytes(UTF_8));
     }
   }

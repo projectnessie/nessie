@@ -164,6 +164,11 @@ Nessie has configured anonymous paths and path prefixes. When authentication is 
 those paths may be served without authentication; other requests must be authenticated by a higher
 priority Quarkus mechanism or fail as unauthorized. `(documented)`
 
+Anonymous paths and path prefixes are matched against the normalized request path (dot segments
+removed), which is the same path used for routing. A raw path that only matches an anonymous prefix
+before normalization, such as `/nessie-openapi/../api/v2/config`, must be authenticated.
+`(maintainer)`
+
 The public OAuth token endpoint under the Iceberg REST path is present for Iceberg REST compatibility
 but returns `NotImplemented` in the current server implementation. `(documented)`
 

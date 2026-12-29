@@ -1,0 +1,19 @@
+name: 'Setup helm-docs'
+description: 'Sets up Go + helm-docs'
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      with:
+        # helm-docs releases may require a Go version newer than the one pre-installed on the runner.
+        go-version: 'stable'
+        cache: false
+    - name: Install helm-docs
+      shell: bash
+      env:
+        # renovate: datasource=go depName=github.com/norwoodj/helm-docs
+        HELM_DOCS_VERSION: v1.15.1
+      run: |
+        go install github.com/norwoodj/helm-docs/cmd/helm-docs@${HELM_DOCS_VERSION}
+        echo "$(go env GOPATH)/bin" >> ${GITHUB_PATH}

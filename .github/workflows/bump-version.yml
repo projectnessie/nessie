@@ -40,6 +40,10 @@ on:
         type: string
         default: "main"
 
+# Jobs that need more than this must declare it explicitly.
+permissions:
+  contents: read
+
 jobs:
   create-release:
     name: Bump version
@@ -48,8 +52,6 @@ jobs:
     env:
       BUMP_ON_BRANCH: ${{ github.event.inputs.bumpBranch }}
       BUMP_TYPE: ${{ github.event.inputs.bumpType }}
-    permissions:
-      contents: write
 
     steps:
 

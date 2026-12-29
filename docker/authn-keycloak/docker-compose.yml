@@ -24,7 +24,7 @@ version: '3'
 services:
 
   nessie:
-    image: ghcr.io/projectnessie/nessie:0.110.1
+    image: ghcr.io/projectnessie/nessie:0.110.2
     ports:
       # API port
       - "19120:19120"
@@ -47,7 +47,7 @@ services:
       retries: 15
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2
+    image: quay.io/keycloak/keycloak:26.8.3
     ports:
       - "8080:8080"
       - "9001:9000"

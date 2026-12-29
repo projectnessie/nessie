@@ -53,6 +53,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Jobs that need more than this must declare it explicitly.
+permissions:
+  contents: read
+
 jobs:
   code-checks:
     name: CI Code Checks et al
@@ -65,8 +69,12 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (distributed worker)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-worker
 
       - name: Gradle / Compile
         run: |
@@ -92,6 +100,11 @@ jobs:
       - name: Gradle / Code checks
         run: ./gradlew codeChecks --continue --scan
 
+      # This job is the only one whose Gradle dependency metadata the Mammoth cache keeps (see
+      # .github/mammoth-gradle.yml), so it also resolves what only the test jobs need.
+      - name: Gradle / Resolve all dependencies
+        run: ./gradlew resolveAllDependencies --scan
+
       - name: Gradle / Assemble
         run: ./gradlew assemble --continue --scan
 
@@ -102,12 +115,6 @@ jobs:
       # outputs of 'assemble'
       - name: Gradle / build tools integration tests
         run: ./gradlew buildToolsIntegrationTest --continue
-
-      - name: Save partial Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-save
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          job-name: 'code-checks'
 
   test:
     name: CI Test
@@ -120,8 +127,12 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (distributed worker)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-worker
 
       - name: Gradle / test
         run: |
@@ -146,12 +157,6 @@ jobs:
             **/build/test-results/*
           retention-days: 7
 
-      - name: Save partial Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-save
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          job-name: 'test'
-
   test-quarkus:
     name: CI Test Quarkus
     runs-on: ubuntu-26.04
@@ -163,8 +168,12 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (distributed worker)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-worker
 
       - name: Gradle / Test Quarkus Server
         run: |
@@ -198,12 +207,6 @@ jobs:
             **/build/test-results/*
           retention-days: 7
 
-      - name: Save partial Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-save
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          job-name: 'test-quarkus'
-
   int-test:
     name: CI intTest
     runs-on: ubuntu-26.04
@@ -217,8 +220,12 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (distributed worker)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-worker
 
       - name: Gradle / intTest
         run: |
@@ -254,12 +261,6 @@ jobs:
             **/build/test-results/*
           retention-days: 7
 
-      - name: Save partial Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-save
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          job-name: 'int-test'
-
   int-test-stores:
     name: CI intTest versioned/stores
     runs-on: ubuntu-26.04
@@ -271,8 +272,12 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (distributed worker)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-worker
 
       - name: Gradle / intTest versioned/stores
         run: |
@@ -296,12 +301,6 @@ jobs:
             **/build/test-results/*
           retention-days: 7
 
-      - name: Save partial Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-save
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          job-name: 'int-test-stores'
-
   int-test-integrations:
     name: CI intTest integrations
     runs-on: ubuntu-26.04
@@ -318,8 +317,12 @@ jobs:
           # Need Java 17 in addition to the default Java 21
           additional-java-version: 17
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (distributed worker)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-worker
 
       - name: Gradle / intTest integrations
         run: |
@@ -339,12 +342,6 @@ jobs:
             **/build/test-results/*
           retention-days: 7
 
-      - name: Save partial Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-save
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          job-name: 'int-test-integrations'
-
   int-test-quarkus-server:
     name: CI intTest Quarkus Server
     runs-on: ubuntu-26.04
@@ -356,8 +353,12 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (distributed worker)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-worker
 
       - name: Gradle / intTest Quarkus Server
         run:
@@ -383,12 +384,6 @@ jobs:
             **/build/test-results/*
           retention-days: 7
 
-      - name: Save partial Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-save
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          job-name: 'int-test-quarkus-server'
-
   int-test-quarkus-tool:
     name: CI intTest Admin Tool
     runs-on: ubuntu-26.04
@@ -400,8 +395,12 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (distributed worker)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-worker
 
       - name: Gradle / intTest Admin Tool
         run:
@@ -427,12 +426,6 @@ jobs:
             **/build/test-results/*
           retention-days: 7
 
-      - name: Save partial Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-save
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          job-name: 'int-test-quarkus-tool'
-
   int-test-quarkus-events:
     name: CI intTest Quarkus Events
     runs-on: ubuntu-26.04
@@ -444,8 +437,12 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (distributed worker)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-worker
 
       - name: Gradle / intTest Quarkus Events
         run:
@@ -471,12 +468,6 @@ jobs:
             **/build/test-results/*
           retention-days: 7
 
-      - name: Save partial Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-save
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          job-name: 'int-test-quarkus-events'
-
   determine-jobs:
     name: CI Determine jobs
     runs-on: ubuntu-26.04
@@ -486,6 +477,10 @@ jobs:
       # with label and globs (at the end of the script).
       docker: ${{ steps.determine.outputs.docker }}
       nesqueit: ${{ steps.determine.outputs.nesqueit }}
+    permissions:
+      contents: read
+      # to list the files changed by a pull request
+      pull-requests: read
     steps:
       - name: install minimatch
         shell: bash
@@ -677,8 +672,13 @@ jobs:
           echo "DOCKER_SERVER_ADMIN_IMAGE=${DOCKER_REGISTRY}:5000/nessie-server-admin-testing" >> ${GITHUB_ENV}
           echo "DOCKER_CLI_IMAGE=${DOCKER_REGISTRY}:5000/nessie-cli-testing" >> ${GITHUB_ENV}
 
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
 
       - name: Build Java
         # Build all projects for the Docker images in a single Gradle invocation, which is a lot faster
@@ -863,6 +863,14 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Setup helm-docs
+        uses: ./.github/actions/dev-tool-helm-docs
+
+      - name: Check helm/README.md is up to date
+        run: |
+          helm-docs --chart-search-root=helm
+          git diff --exit-code -- helm/
+
       - name: Run Helm unit tests
         run: |
           helm plugin install --verify=false https://github.com/helm-unittest/helm-unittest.git || true
@@ -974,6 +982,7 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: 'temurin'
+          verify-signature: true
           # Java 17 or 21 required for Nessie build, Java 17 required for Iceberg build, Java 11 required for Flink & Presto
           java-version: | 
             11
@@ -1027,8 +1036,13 @@ jobs:
         uses: ./.github/actions/setup-runner
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
-      - name: Prepare Gradle build cache
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (read-only)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
+        with:
+          config-file: .github/mammoth-gradle.yml
+          job-mode: standalone
+          read-only: 'true'
       - name: Setup Python
         uses: ./.github/actions/dev-tool-python
         with:
@@ -1058,7 +1072,9 @@ jobs:
     name: CI Store Cache
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Also store after failed builds: Mammoth consumes the deltas of failed workers, so a later
+    # build doesn't download (e.g. from Maven Central) the same things again.
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs:
       # Only include jobs that use Nessie's Gradle cache, especially excluding NesQuEIT, which
       # is a "very special" citizen and also not run for "main" CI, which does
@@ -1079,9 +1095,11 @@ jobs:
       - name: Setup Java, Gradle
         uses: ./.github/actions/dev-tool-java
 
-      - name: Collect partial Gradle build caches
-        uses: ./.github/actions/ci-incr-build-cache-prepare
+      - name: Mammoth Gradle cache (aggregator)
+        id: gradle-cache
+        uses: buildish-tooling/buildish-mammoth-cache/actions/github/gradle@7aadb59be19a1f0e5bd58c1988a71c044ed47902 # v0.8.7
         with:
-          cache-read-only: false
-
-      # Note: the "Post ..."-step cleans up stale cache entries and archives the updated build cache.
+          config-file: .github/mammoth-gradle.yml
+          job-mode: distributed-aggregator
+          dependent-jobs: code-checks, test, test-quarkus, int-test, int-test-stores, int-test-integrations, int-test-quarkus-server, int-test-quarkus-tool, int-test-quarkus-events
+          github-needs: ${{ toJSON(needs) }}

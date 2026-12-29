@@ -114,8 +114,11 @@ public class NessieAuthMechanism implements HttpAuthenticationMechanism {
       // https://quarkus.io/guides/security-authentication-mechanisms#use-http-security-policy-to-enable-path-based-authentication).
       // To not cause any configuration changes, we still stick to our previous way to configure
       // this.
-      var path = context.request().path();
-      if (checkPath(path)) {
+      // Match against the normalized path, which is also used for routing. The raw request path
+      // can contain dot segments, so `/nessie-openapi/../api/v2/config` would match the anonymous
+      // `/nessie-openapi` prefix but be routed to a protected endpoint.
+      var path = context.normalizedPath();
+      if (path != null && checkPath(path)) {
         return anonymous();
       }
 

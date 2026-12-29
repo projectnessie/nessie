@@ -259,6 +259,21 @@
     },
   ],
 
+  customManagers: [
+    // Versions annotated with a `# renovate: datasource=... depName=...` comment,
+    // e.g. helm-docs in .github/actions/dev-tool-helm-docs/action.yml
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^\\.github/actions/.+\\.ya?ml$/',
+        '/^\\.github/workflows/.+\\.ya?ml$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\S+:\\s*["\']?(?<currentValue>[^"\'\\s]+)["\']?',
+      ],
+    },
+  ],
+
   // Max 50 PRs in total, 10 per hour
   prConcurrentLimit: 50,
   prHourlyLimit: 10,

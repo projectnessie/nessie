@@ -900,7 +900,7 @@ public abstract class CatalogTests<C extends Catalog & SupportsNamespaces> {
             .withFileSizeInBytes(10)
             .withRecordCount(2)
             .build();
-    initialTable.io().newOutputFile(initialFilePath).create().close();
+    initialTable.io().newOutputFile(initialFilePath).createOrOverwrite().close();
     initialTable.newAppend().appendFile(dataFile).commit();
 
     catalog.renameTable(TABLE, RENAMED_TABLE);
@@ -913,7 +913,7 @@ public abstract class CatalogTests<C extends Catalog & SupportsNamespaces> {
             .withFileSizeInBytes(10)
             .withRecordCount(2)
             .build();
-    newTable.io().newOutputFile(newFilePath).create().close();
+    newTable.io().newOutputFile(newFilePath).createOrOverwrite().close();
     newTable.newAppend().appendFile(anotherFile).commit();
 
     catalog.dropTable(RENAMED_TABLE, true);

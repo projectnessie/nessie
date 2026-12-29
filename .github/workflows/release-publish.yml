@@ -49,6 +49,10 @@ on:
         description: 'Release tag name to re-release'
         required: true
 
+# Jobs that need more than this must declare it explicitly.
+permissions:
+  contents: read
+
 jobs:
   prepare:
     name: Prepare
@@ -73,11 +77,13 @@ jobs:
       # uses the input `releaseTag` as the input tag name.
       - name: Get release version
         id: get_version
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.releaseTag }}
         run: |
-          if [[ "${{ github.event_name }}" == "push" ]] ; then
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]] ; then
             V="${GITHUB_REF/refs\/tags\/}"
           else
-            V="${{ github.event.inputs.releaseTag }}"
+            V="${RELEASE_TAG}"
           fi
           # check if tag matches patterns like nessie-0.5, nessie-0.10.4.3-alpha1, etc
           if [[ ${V} =~ ^nessie-[0-9]+[.][0-9.]*[0-9](-[a-zA-Z0-9]+)?$ ]]; then
@@ -185,6 +191,9 @@ jobs:
     name: Publish images
     runs-on: ubuntu-26.04
     environment: release
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 60
     needs:
       - prepare
@@ -376,7 +385,7 @@ jobs:
       # update an existing version.
 
       - name: Create on SwaggerHub
-        uses: smartbear/swaggerhub-cli@f2a6502cf547258b2d4b8a040f3512acb8429797 # v0.16.1
+        uses: smartbear/swaggerhub-cli@f4048bea9639e793464f4f697ee31707c2137318 # v0.17.0
         continue-on-error: true
         env:
           XDG_CONFIG_HOME: "/tmp"
@@ -386,7 +395,7 @@ jobs:
           args: api:create projectnessie/nessie -f ./nessie-openapi-${{ env.RELEASE_VERSION }}.yaml --visibility=public
 
       - name: Unpublish on SwaggerHub
-        uses: smartbear/swaggerhub-cli@f2a6502cf547258b2d4b8a040f3512acb8429797 # v0.16.1
+        uses: smartbear/swaggerhub-cli@f4048bea9639e793464f4f697ee31707c2137318 # v0.17.0
         continue-on-error: true
         env:
           XDG_CONFIG_HOME: "/tmp"
@@ -396,7 +405,7 @@ jobs:
           args: api:unpublish projectnessie/nessie/${{ env.RELEASE_VERSION }}.yaml
 
       - name: Update SwaggerHub
-        uses: smartbear/swaggerhub-cli@f2a6502cf547258b2d4b8a040f3512acb8429797 # v0.16.1
+        uses: smartbear/swaggerhub-cli@f4048bea9639e793464f4f697ee31707c2137318 # v0.17.0
         continue-on-error: true
         env:
           XDG_CONFIG_HOME: "/tmp"
@@ -410,6 +419,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     environment: release
+    permissions:
+      contents: write
     needs:
       - prepare
       - publish-maven-central
