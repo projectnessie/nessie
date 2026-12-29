@@ -15,6 +15,8 @@
  */
 package org.projectnessie.gc.contents.jdbc;
 
+import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Maps;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
@@ -36,32 +38,35 @@ public final class JdbcHelper {
   public static void createTables(Connection connection, boolean ifNotExists) throws SQLException {
     String productName = connection.getMetaData().getDatabaseProductName().toLowerCase(Locale.ROOT);
     try (Statement st = connection.createStatement()) {
-      Map<String, String> createTableStatements = getCreateTableStatements();
+      Map<String, String> createTableStatements = SqlDmlDdl.ALL_CREATES;
       for (String tableName : createTableStatements.keySet()) {
         if (!ifNotExists || !tableExists(connection, tableName)) {
           st.execute(adaptCreateTableDdl(createTableStatements.get(tableName), productName));
         }
       }
     }
-    // SQL Server runs sp_reset_connection when a pooled connection is returned, which rolls
-    // back uncommitted DDL. Commit so the tables survive for the next checkout.
-    commitSqlServerDdl(connection, productName);
+    commitUnlessAutoCommit(connection);
   }
 
   /**
-   * SQL Server's {@code TIMESTAMP} is a rowversion, not a date-time, and a table can have only one.
-   * Live-set timestamps are stored as {@code DATETIME2} on SQL Server.
+   * Fills in the database-specific parts of a table definition.
+   *
+   * <p>SQL Server differs in three ways. {@code TIMESTAMP} is a rowversion there, so date-times use
+   * {@code DATETIME2}. The default collation is usually case-insensitive and not Unicode, but
+   * object-store paths are case-sensitive, so string columns use a binary UTF-8 collation (SQL
+   * Server 2019 or newer). The error message uses {@code NVARCHAR}, whose length counts characters
+   * rather than bytes, to match how the message gets trimmed.
    */
   static String adaptCreateTableDdl(String ddl, String productName) {
-    if (SQL_SERVER_PRODUCT_NAME.equals(productName)) {
-      return ddl.replace(" TIMESTAMP", " DATETIME2");
-    }
-    return ddl;
+    boolean sqlServer = SQL_SERVER_PRODUCT_NAME.equals(productName);
+    return ddl.replace(
+            SqlDmlDdl.COLLATION, sqlServer ? " COLLATE Latin1_General_100_BIN2_UTF8" : "")
+        .replace(SqlDmlDdl.TIMESTAMP_TYPE, sqlServer ? "DATETIME2" : "TIMESTAMP")
+        .replace(SqlDmlDdl.ERROR_TYPE, sqlServer ? "NVARCHAR" : "VARCHAR");
   }
 
   @SuppressWarnings({"SqlSourceToSinkFlow", "SqlDialectInspection", "SqlNoDataSourceInspection"})
   public static void dropTables(Connection connection) throws SQLException {
-    String productName = connection.getMetaData().getDatabaseProductName().toLowerCase(Locale.ROOT);
     try (Statement st = connection.createStatement()) {
       for (String tableName : SqlDmlDdl.ALL_CREATES.keySet()) {
         if (tableExists(connection, tableName)) {
@@ -69,12 +74,12 @@ public final class JdbcHelper {
         }
       }
     }
-    commitSqlServerDdl(connection, productName);
+    commitUnlessAutoCommit(connection);
   }
 
-  private static void commitSqlServerDdl(Connection connection, String productName)
-      throws SQLException {
-    if (SQL_SERVER_PRODUCT_NAME.equals(productName) && !connection.getAutoCommit()) {
+  /** Without this, DDL is lost if the connection is returned or closed before a commit. */
+  private static void commitUnlessAutoCommit(Connection connection) throws SQLException {
+    if (!connection.getAutoCommit()) {
       connection.commit();
     }
   }
@@ -92,7 +97,8 @@ public final class JdbcHelper {
   }
 
   public static Map<String, String> getCreateTableStatements() {
-    return SqlDmlDdl.ALL_CREATES;
+    return ImmutableMap.copyOf(
+        Maps.transformValues(SqlDmlDdl.ALL_CREATES, ddl -> adaptCreateTableDdl(ddl, "")));
   }
 
   static Exception forClose(List<AutoCloseable> closeables) {

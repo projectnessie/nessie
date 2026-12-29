@@ -25,17 +25,26 @@ final class SqlDmlDdl {
 
   static final int ERROR_LENGTH = 2000;
 
+  /** Placeholder for the collation of a string column, empty where the default is fine. */
+  static final String COLLATION = "{collation}";
+
+  /** Placeholder for the date-time column type. */
+  static final String TIMESTAMP_TYPE = "{timestamp}";
+
+  /** Placeholder for the type of the free-text error message column. */
+  static final String ERROR_TYPE = "{errorType}";
+
   @Language("SQL")
   static final String CREATE_LIVE_SETS =
       """
       CREATE TABLE gc_live_sets (
-          live_set_id VARCHAR(40),\s
-          set_status VARCHAR(40),\s
-          identify_started TIMESTAMP,\s
-          identify_finished TIMESTAMP,\s
-          expire_started TIMESTAMP,\s
-          expire_finished TIMESTAMP,\s
-          error_message VARCHAR(\
+          live_set_id VARCHAR(40){collation},\s
+          set_status VARCHAR(40){collation},\s
+          identify_started {timestamp},\s
+          identify_finished {timestamp},\s
+          expire_started {timestamp},\s
+          expire_finished {timestamp},\s
+          error_message {errorType}(\
       """
           + ERROR_LENGTH
           + "), \n"
@@ -45,12 +54,12 @@ final class SqlDmlDdl {
   static final String CREATE_LIVE_SET_CONTENTS =
       """
       CREATE TABLE gc_live_set_contents (
-          live_set_id VARCHAR(40),\s
-          content_id VARCHAR(200),\s
-          commit_id VARCHAR(100),\s
-          content_key VARCHAR(500),\s
-          content_type VARCHAR(40),\s
-          metadata_location VARCHAR(1000),\s
+          live_set_id VARCHAR(40){collation},\s
+          content_id VARCHAR(200){collation},\s
+          commit_id VARCHAR(100){collation},\s
+          content_key VARCHAR(500){collation},\s
+          content_type VARCHAR(40){collation},\s
+          metadata_location VARCHAR(1000){collation},\s
           snapshot_id BIGINT,\s
           PRIMARY KEY(live_set_id, content_id, commit_id))\
       """;
@@ -59,9 +68,9 @@ final class SqlDmlDdl {
   static final String CREATE_LIVE_SET_LOCATIONS =
       """
       CREATE TABLE gc_live_set_content_locations (
-          live_set_id VARCHAR(40),\s
-          content_id VARCHAR(200),\s
-          base_location VARCHAR(500),\s
+          live_set_id VARCHAR(40){collation},\s
+          content_id VARCHAR(200){collation},\s
+          base_location VARCHAR(500){collation},\s
           PRIMARY KEY (live_set_id, content_id, base_location))\
       """;
 
@@ -69,9 +78,9 @@ final class SqlDmlDdl {
   static final String CREATE_FILE_DELETIONS =
       """
       CREATE TABLE gc_file_deletions (
-          live_set_id VARCHAR(40),\s
-          base_uri VARCHAR(250),\s
-          path_uri VARCHAR(250),\s
+          live_set_id VARCHAR(40){collation},\s
+          base_uri VARCHAR(250){collation},\s
+          path_uri VARCHAR(250){collation},\s
           modification_timestamp BIGINT,\s
           PRIMARY KEY (live_set_id, base_uri, path_uri))\
       """;

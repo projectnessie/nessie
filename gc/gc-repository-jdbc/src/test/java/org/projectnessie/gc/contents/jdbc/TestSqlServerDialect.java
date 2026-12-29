@@ -20,6 +20,7 @@ import static org.projectnessie.gc.contents.jdbc.JdbcHelper.SQL_SERVER_PK_VIOLAT
 import static org.projectnessie.gc.contents.jdbc.JdbcHelper.SQL_SERVER_PRODUCT_NAME;
 import static org.projectnessie.gc.contents.jdbc.JdbcHelper.SQL_SERVER_UNIQUE_INDEX_VIOLATION;
 import static org.projectnessie.gc.contents.jdbc.SqlDmlDdl.ADD_CONTENT;
+import static org.projectnessie.gc.contents.jdbc.SqlDmlDdl.CREATE_FILE_DELETIONS;
 import static org.projectnessie.gc.contents.jdbc.SqlDmlDdl.CREATE_LIVE_SETS;
 import static org.projectnessie.gc.contents.jdbc.SqlDmlDdl.INSERT_CONTENT_LOCATION;
 import static org.projectnessie.gc.contents.jdbc.SqlDmlDdl.INSERT_FILE_DELETIONS;
@@ -40,9 +41,21 @@ public class TestSqlServerDialect {
   }
 
   @Test
-  void otherDatabasesKeepTimestamp() {
-    assertThat(JdbcHelper.adaptCreateTableDdl(CREATE_LIVE_SETS, "postgresql"))
-        .contains("TIMESTAMP");
+  void stringColumnsUseBinaryUtf8Collation() {
+    String ddl = JdbcHelper.adaptCreateTableDdl(CREATE_FILE_DELETIONS, SQL_SERVER_PRODUCT_NAME);
+    assertThat(ddl)
+        .contains("base_uri VARCHAR(250) COLLATE Latin1_General_100_BIN2_UTF8")
+        .contains("path_uri VARCHAR(250) COLLATE Latin1_General_100_BIN2_UTF8");
+    assertThat(JdbcHelper.adaptCreateTableDdl(CREATE_LIVE_SETS, SQL_SERVER_PRODUCT_NAME))
+        .contains("error_message NVARCHAR(2000)");
+  }
+
+  @Test
+  void otherDatabasesGetPlainTypes() {
+    assertThat(JdbcHelper.getCreateTableStatements().values())
+        .allSatisfy(ddl -> assertThat(ddl).doesNotContain("{", "COLLATE", "DATETIME2", "NVARCHAR"));
+    assertThat(JdbcHelper.getCreateTableStatements().get("gc_live_sets"))
+        .contains("identify_started TIMESTAMP", "error_message VARCHAR(2000)");
   }
 
   @Test
@@ -70,6 +83,7 @@ public class TestSqlServerDialect {
     String sql = JdbcPersistenceSpi.decorateInsertStatement(SQL_SERVER_PRODUCT_NAME, statement);
     assertThat(sql).startsWith("MERGE INTO " + table + " WITH (HOLDLOCK)");
     assertThat(sql).contains("WHEN NOT MATCHED BY TARGET THEN");
+    assertThat(sql).doesNotContain("CAST(");
     assertThat(sql.chars().filter(ch -> ch == '?').count()).isEqualTo(placeholders);
   }
 }
