@@ -10,14 +10,12 @@ This directory contains the source for the Nessie docs site.
 
 ## Installation
 
-Requirements: local installation of Python 3.11
+Requirements: [uv](https://docs.astral.sh/uv/getting-started/installation/)
 
-The site is built using mkdocs, with some tooling around.
+The site is built using mkdocs, with some tooling around. uv installs the Python version and the
+dependencies from `pyproject.toml` and `uv.lock` into `.venv/`.
 
-Tip: You do not need to setup a Python virtualenv yourself.
-
-1. Build the site locally. This step will create a virtualenv and install the Python dependencies. It does also
-   fetch the versioned docs from GitHub.
+1. Build the site locally. This step also fetches the versioned docs from GitHub.
    ```bash
    make build
    ```
@@ -25,6 +23,14 @@ Tip: You do not need to setup a Python virtualenv yourself.
    ```bash
    make serve
    ```
+
+## Python sources
+
+`macros.py`, `check_code_indent.py` and the scripts in `bin/` are checked with ruff and pyrefly,
+configured in `pyproject.toml`.
+
+* `make lint` checks the Python sources.
+* `make format` formats them and applies the safe ruff fixes.
 
 ## Directories and their meanings
 
@@ -35,7 +41,7 @@ Tip: You do not need to setup a Python virtualenv yourself.
 * `in-dev/` - Version dependent docs - for the current "in-development/nightly/snapshot".
   Eventually becomes the content for the next release.
 * `overrides/` - mkdocs overrides
-* `venv/` - Python virtual environment (ignored by Git)
+* `.venv/` - Python virtual environment, managed by uv (ignored by Git)
 
 ## _Current_ state of the documentation (aka in-development / nightly / snapshot)
 
