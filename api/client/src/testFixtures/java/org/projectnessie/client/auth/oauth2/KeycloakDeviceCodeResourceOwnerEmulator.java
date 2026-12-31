@@ -39,7 +39,7 @@ public class KeycloakDeviceCodeResourceOwnerEmulator extends AbstractKeycloakRes
       Pattern.compile("<form.*action=\"([^\"]+)\".*>");
 
   private static final Pattern HIDDEN_CODE_PATTERN =
-      Pattern.compile("<input type=\"hidden\" name=\"code\" value=\"([^\"]+)\">");
+      Pattern.compile("<input type=\"hidden\" name=\"session_code\" value=\"([^\"]+)\">");
 
   private static final Pattern USER_CODE_PATTERN =
       Pattern.compile(Pattern.quote(DeviceCodeFlow.MSG_PREFIX) + "[A-Z]{4}-[A-Z]{4}");
@@ -147,8 +147,8 @@ public class KeycloakDeviceCodeResourceOwnerEmulator extends AbstractKeycloakRes
     HttpURLConnection consentActionConn = openConnection(consentActionUrl);
     Map<String, String> data =
         denyConsent
-            ? ImmutableMap.of("code", deviceCode, "cancel", "No")
-            : ImmutableMap.of("code", deviceCode, "accept", "Yes");
+            ? ImmutableMap.of("session_code", deviceCode, "cancel", "No")
+            : ImmutableMap.of("session_code", deviceCode, "accept", "Yes");
     postForm(consentActionConn, data, cookies);
     // Read the response but discard it, as it points to a static success HTML page
     readRedirectUrl(consentActionConn, cookies);
