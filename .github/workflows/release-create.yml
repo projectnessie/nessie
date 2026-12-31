@@ -80,7 +80,9 @@ jobs:
       with:
         ref: ${{ env.RELEASE_FROM }}
         fetch-depth: '0'
-        token: ${{ secrets.NESSIE_BUILDER }}
+        # Do not persist push credentials on disk, where the build can read them. Only the push step
+        # uses the token.
+        persist-credentials: false
     - name: Setup Java, Gradle
       uses: ./.github/actions/dev-tool-java
     - name: Setup helm-docs
@@ -264,10 +266,13 @@ jobs:
     # release branch and break the linear history for the Nessie git repo.
     # The `release-publish.yml` job will run when the release tag `nessie-x.y.z` has been pushed.
     - name: Push tag + branch
+      env:
+        PUSH_URL: https://x-access-token:${{ secrets.NESSIE_BUILDER }}@github.com/${{ github.repository }}.git
       run: |
         if [[ "${RELEASE_MODE}" == mainline ]] ; then
           # Push changes to docs to site-docs branch
-          (cd site/build/site-docs ; git push --no-verify origin HEAD:site-docs)
+          (cd site/build/site-docs ; git push --no-verify "${PUSH_URL}" HEAD:site-docs)
         fi
 
-        git push --no-verify origin HEAD:${RELEASE_FROM} ${GIT_TAG}
+        # Atomic, so the tag does not trigger a release if the branch update is rejected.
+        git push --no-verify --atomic "${PUSH_URL}" HEAD:${RELEASE_FROM} ${GIT_TAG}
