@@ -31,7 +31,9 @@ import org.projectnessie.model.Validation;
 public class GetReferenceParams {
 
   @Parameter(
-      description = REF_GET_PARAMETER_DESCRIPTION,
+      description =
+          REF_GET_PARAMETER_DESCRIPTION
+              + " An absolute or relative commit, such as 'name@hash' or 'name~1', must be reachable from that reference.",
       examples = {@ExampleObject(ref = "ref"), @ExampleObject(ref = "refDefault")})
   @PathParam("ref")
   @jakarta.ws.rs.PathParam("ref")
@@ -46,7 +48,7 @@ public class GetReferenceParams {
   @Parameter(
       description =
           """
-          Specify how much information to be returned. Will fetch additional metadata for references if set to 'ALL'.
+          Set to 'ALL' to fetch additional metadata when the requested commit is the head of the reference.
 
           A returned Branch instance will have the following information:
 
