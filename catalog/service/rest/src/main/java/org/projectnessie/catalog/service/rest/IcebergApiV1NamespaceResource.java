@@ -54,6 +54,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 import org.projectnessie.api.v2.params.ParsedReference;
 import org.projectnessie.catalog.formats.iceberg.meta.IcebergNamespace;
+import org.projectnessie.catalog.formats.iceberg.meta.IcebergTableProperties;
 import org.projectnessie.catalog.formats.iceberg.nessie.CatalogOps;
 import org.projectnessie.catalog.formats.iceberg.rest.IcebergCreateNamespaceRequest;
 import org.projectnessie.catalog.formats.iceberg.rest.IcebergCreateNamespaceResponse;
@@ -129,6 +130,7 @@ public class IcebergApiV1NamespaceResource extends IcebergApiV1ResourceBase {
     ParsedReference ref = decodePrefix(prefix).parsedReference();
 
     Map<String, String> properties = createNamespaceRequest.properties();
+    IcebergTableProperties.rejectDeprecatedProperties(properties);
 
     Namespace namespace =
         ImmutableNamespace.builder()
@@ -396,6 +398,7 @@ public class IcebergApiV1NamespaceResource extends IcebergApiV1ResourceBase {
       throw new NessieContentNotFoundException(key, namespaceRef.referenceName());
     }
     Namespace oldNamespace = (Namespace) content;
+    IcebergTableProperties.rejectDeprecatedProperties(updateNamespacePropertiesRequest.updates());
 
     HashMap<String, String> newProperties = new HashMap<>(oldNamespace.getProperties());
     updateNamespacePropertiesRequest.removals().forEach(newProperties::remove);
