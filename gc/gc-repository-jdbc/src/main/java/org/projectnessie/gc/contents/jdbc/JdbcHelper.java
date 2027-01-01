@@ -15,6 +15,8 @@
  */
 package org.projectnessie.gc.contents.jdbc;
 
+import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Maps;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
@@ -34,14 +36,33 @@ public final class JdbcHelper {
 
   @SuppressWarnings("SqlSourceToSinkFlow")
   public static void createTables(Connection connection, boolean ifNotExists) throws SQLException {
+    String productName = connection.getMetaData().getDatabaseProductName().toLowerCase(Locale.ROOT);
     try (Statement st = connection.createStatement()) {
-      Map<String, String> createTableStatements = getCreateTableStatements();
+      Map<String, String> createTableStatements = SqlDmlDdl.ALL_CREATES;
       for (String tableName : createTableStatements.keySet()) {
         if (!ifNotExists || !tableExists(connection, tableName)) {
-          st.execute(createTableStatements.get(tableName));
+          st.execute(adaptCreateTableDdl(createTableStatements.get(tableName), productName));
         }
       }
     }
+    commitUnlessAutoCommit(connection);
+  }
+
+  /**
+   * Fills in the database-specific parts of a table definition.
+   *
+   * <p>SQL Server differs in three ways. {@code TIMESTAMP} is a rowversion there, so date-times use
+   * {@code DATETIME2}. The default collation is usually case-insensitive and not Unicode, but
+   * object-store paths are case-sensitive, so string columns use a binary UTF-8 collation (SQL
+   * Server 2019 or newer). The error message uses {@code NVARCHAR}, whose length counts characters
+   * rather than bytes, to match how the message gets trimmed.
+   */
+  static String adaptCreateTableDdl(String ddl, String productName) {
+    boolean sqlServer = SQL_SERVER_PRODUCT_NAME.equals(productName);
+    return ddl.replace(
+            SqlDmlDdl.COLLATION, sqlServer ? " COLLATE Latin1_General_100_BIN2_UTF8" : "")
+        .replace(SqlDmlDdl.TIMESTAMP_TYPE, sqlServer ? "DATETIME2" : "TIMESTAMP")
+        .replace(SqlDmlDdl.ERROR_TYPE, sqlServer ? "NVARCHAR" : "VARCHAR");
   }
 
   @SuppressWarnings({"SqlSourceToSinkFlow", "SqlDialectInspection", "SqlNoDataSourceInspection"})
@@ -52,6 +73,14 @@ public final class JdbcHelper {
           st.execute("DROP TABLE " + tableName);
         }
       }
+    }
+    commitUnlessAutoCommit(connection);
+  }
+
+  /** Without this, DDL is lost if the connection is returned or closed before a commit. */
+  private static void commitUnlessAutoCommit(Connection connection) throws SQLException {
+    if (!connection.getAutoCommit()) {
+      connection.commit();
     }
   }
 
@@ -68,7 +97,8 @@ public final class JdbcHelper {
   }
 
   public static Map<String, String> getCreateTableStatements() {
-    return SqlDmlDdl.ALL_CREATES;
+    return ImmutableMap.copyOf(
+        Maps.transformValues(SqlDmlDdl.ALL_CREATES, ddl -> adaptCreateTableDdl(ddl, "")));
   }
 
   static Exception forClose(List<AutoCloseable> closeables) {
@@ -163,11 +193,15 @@ public final class JdbcHelper {
    */
   static boolean isIntegrityConstraintViolation(Throwable e) {
     if (e instanceof SQLException sqlException) {
+      int errorCode = sqlException.getErrorCode();
       return sqlException instanceof SQLIntegrityConstraintViolationException
           // e.g. H2
-          || CONSTRAINT_VIOLATION_SQL_CODE == sqlException.getErrorCode()
+          || CONSTRAINT_VIOLATION_SQL_CODE == errorCode
           // e.g. Postgres & Cockroach
-          || CONSTRAINT_VIOLATION_SQL_STATE.equals(sqlException.getSQLState());
+          || CONSTRAINT_VIOLATION_SQL_STATE.equals(sqlException.getSQLState())
+          // SQL Server duplicate primary key / unique index
+          || errorCode == SQL_SERVER_PK_VIOLATION
+          || errorCode == SQL_SERVER_UNIQUE_INDEX_VIOLATION;
     }
     return false;
   }
@@ -177,4 +211,13 @@ public final class JdbcHelper {
 
   /** H2 integrity constraint violation. */
   static final int CONSTRAINT_VIOLATION_SQL_CODE = 23505;
+
+  /** {@link DatabaseMetaData#getDatabaseProductName()} for Microsoft SQL Server, lower-cased. */
+  static final String SQL_SERVER_PRODUCT_NAME = "microsoft sql server";
+
+  /** SQL Server duplicate primary-key or unique-constraint violation. */
+  static final int SQL_SERVER_PK_VIOLATION = 2627;
+
+  /** SQL Server duplicate unique-index violation. */
+  static final int SQL_SERVER_UNIQUE_INDEX_VIOLATION = 2601;
 }

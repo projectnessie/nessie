@@ -24,8 +24,13 @@ Scope those credentials to the warehouse or prefixes that GC is expected to clea
 base locations from table metadata stored in Nessie, including metadata committed through the native
 Nessie API, and cannot infer an external warehouse boundary for arbitrary native API content.
 
-Nessie GC has built-in support for PostgreSQL, MariaDB, MySQL (using the MariaDB driver), and H2 
+Nessie GC has built-in support for PostgreSQL, MariaDB, MySQL (using the MariaDB driver), Microsoft SQL Server, and H2
 databases.
+
+On Microsoft SQL Server, the GC tables require SQL Server 2019 or newer, because their string
+columns use the `Latin1_General_100_BIN2_UTF8` collation to compare paths case-sensitively. With this
+collation, column lengths count UTF-8 bytes, so paths and content keys with non-ASCII characters
+reach the limit sooner.
 
 !!! note
     Although the GC tool can run in in-memory mode, it is recommended to use a persistent database

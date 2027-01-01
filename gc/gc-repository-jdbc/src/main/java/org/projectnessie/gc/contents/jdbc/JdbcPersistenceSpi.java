@@ -17,6 +17,7 @@ package org.projectnessie.gc.contents.jdbc;
 
 import static com.google.common.base.Throwables.getStackTraceAsString;
 import static org.projectnessie.gc.contents.ContentReference.icebergContent;
+import static org.projectnessie.gc.contents.jdbc.JdbcHelper.SQL_SERVER_PRODUCT_NAME;
 import static org.projectnessie.gc.contents.jdbc.JdbcHelper.isIntegrityConstraintViolation;
 import static org.projectnessie.gc.contents.jdbc.SqlDmlDdl.ADD_CONTENT;
 import static org.projectnessie.gc.contents.jdbc.SqlDmlDdl.DELETE_FILE_DELETIONS;
@@ -440,11 +441,65 @@ public abstract class JdbcPersistenceSpi implements PersistenceSpi {
   }
 
   protected String decorateInsertStatement(String statement) {
-    return switch (productName()) {
+    return decorateInsertStatement(productName(), statement);
+  }
+
+  /**
+   * Turns a plain insert into a database-specific insert that ignores duplicate primary keys. SQL
+   * Server has no {@code ON CONFLICT} or {@code INSERT IGNORE}; {@code MERGE ... WHEN NOT MATCHED}
+   * keeps the same parameter order and reports zero rows when the key already exists.
+   *
+   * <p>The parameters must not be wrapped in sized {@code CAST}s: SQL Server truncates those
+   * silently, instead of failing the insert when a value exceeds the column length.
+   */
+  static String decorateInsertStatement(String productName, String statement) {
+    return switch (productName) {
       case "postgresql", "h2" -> statement + " ON CONFLICT DO NOTHING";
       case "mysql", "mariadb" -> statement.replace("INSERT", "INSERT IGNORE");
-      default -> throw new IllegalStateException("Unsupported database: " + productName());
+      case SQL_SERVER_PRODUCT_NAME -> sqlServerInsertIgnore(statement);
+      default -> throw new IllegalStateException("Unsupported database: " + productName);
     };
+  }
+
+  private static String sqlServerInsertIgnore(String statement) {
+    if (statement.equals(ADD_CONTENT)) {
+      return """
+      MERGE INTO gc_live_set_contents WITH (HOLDLOCK) AS t
+      USING (VALUES (?, ?, ?, ?, ?, ?, ?))
+          AS s (live_set_id, content_id, commit_id, content_key, content_type, metadata_location, snapshot_id)
+      ON t.live_set_id = s.live_set_id
+         AND t.content_id = s.content_id
+         AND t.commit_id = s.commit_id
+      WHEN NOT MATCHED BY TARGET THEN
+        INSERT (live_set_id, content_id, commit_id, content_key, content_type, metadata_location, snapshot_id)
+        VALUES (s.live_set_id, s.content_id, s.commit_id, s.content_key, s.content_type, s.metadata_location, s.snapshot_id);
+      """;
+    }
+    if (statement.equals(INSERT_CONTENT_LOCATION)) {
+      return """
+      MERGE INTO gc_live_set_content_locations WITH (HOLDLOCK) AS t
+      USING (VALUES (?, ?, ?)) AS s (live_set_id, content_id, base_location)
+      ON t.live_set_id = s.live_set_id
+         AND t.content_id = s.content_id
+         AND t.base_location = s.base_location
+      WHEN NOT MATCHED BY TARGET THEN
+        INSERT (live_set_id, content_id, base_location)
+        VALUES (s.live_set_id, s.content_id, s.base_location);
+      """;
+    }
+    if (statement.equals(INSERT_FILE_DELETIONS)) {
+      return """
+      MERGE INTO gc_file_deletions WITH (HOLDLOCK) AS t
+      USING (VALUES (?, ?, ?, ?)) AS s (live_set_id, base_uri, path_uri, modification_timestamp)
+      ON t.live_set_id = s.live_set_id
+         AND t.base_uri = s.base_uri
+         AND t.path_uri = s.path_uri
+      WHEN NOT MATCHED BY TARGET THEN
+        INSERT (live_set_id, base_uri, path_uri, modification_timestamp)
+        VALUES (s.live_set_id, s.base_uri, s.path_uri, s.modification_timestamp);
+      """;
+    }
+    throw new IllegalStateException("Unsupported SQL Server insert");
   }
 
   private Connection connection() {
