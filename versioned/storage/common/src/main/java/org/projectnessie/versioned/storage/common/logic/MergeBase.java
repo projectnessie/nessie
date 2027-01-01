@@ -16,7 +16,6 @@
 package org.projectnessie.versioned.storage.common.logic;
 
 import static com.google.common.collect.Lists.newArrayList;
-import static java.util.Collections.singletonList;
 import static java.util.Comparator.comparingLong;
 import static java.util.Objects.requireNonNull;
 import static org.projectnessie.versioned.storage.common.logic.CommitLogicImpl.NO_COMMON_ANCESTOR_IN_PARENTS_OF;
@@ -68,6 +67,11 @@ public abstract class MergeBase {
 
   @Value.NonAttribute
   public ObjId identifyMergeBase() {
+    if (EMPTY_OBJ_ID.equals(fromCommitId()) && !EMPTY_OBJ_ID.equals(targetCommitId())) {
+      // Validate the target before reporting the empty root as its common ancestor.
+      shallowCommit(targetCommitId());
+      return EMPTY_OBJ_ID;
+    }
     List<ShallowCommit> mergeBases = identifyAllMergeBases();
     if (mergeBases == null || mergeBases.isEmpty()) {
       throw noCommonAncestor();
@@ -84,11 +88,7 @@ public abstract class MergeBase {
       return null;
     }
 
-    ShallowCommit fromCommit = shallowCommit(fromCommitId());
-    if (fromCommit == null) {
-      return singletonList(targetCommit);
-    }
-
+    ShallowCommit fromCommit = requireNonNull(shallowCommit(fromCommitId()));
     return findMergeBases(fromCommit, targetCommit);
   }
 
